@@ -720,6 +720,7 @@ export function projectService(db: Db, options: { captureWorkspaceUpdates?: bool
     id: string,
     options: { workspaceProvider?: boolean } = {},
   ): Promise<ProjectWithGoals | null> => {
+    if (!isUuidLike(id)) return null;
     const row = await db
       .select()
       .from(projects)
