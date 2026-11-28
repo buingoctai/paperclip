@@ -1,3 +1,4 @@
+import { AGY_SUPPORTED_EFFORTS, DEFAULT_AGY_LOCAL_MODEL } from "@paperclipai/adapter-agy-local";
 import { codexLocalReasoningEffortsForModel, isCodexLocalFastModeSupported, isCodexLocalKnownModel } from "@paperclipai/adapter-codex-local";
 import { claudeLocalReasoningEffortsForModel } from "@paperclipai/adapter-claude-local";
 import { resolvePaperclipRunnerModel } from "@paperclipai/adapter-utils";
@@ -18,7 +19,7 @@ export const EFFORT_LABELS: Record<string, string> = {
 };
 
 const MODEL_ADAPTERS = new Set([
-  "claude_local", "codex_local", "opencode_local", "pi_local", "kimi_local",
+  "agy_local", "claude_local", "codex_local", "opencode_local", "pi_local", "kimi_local",
   "gemini_local", "cursor", "cursor_cloud", "grok_local", "hermes_local", "paperclip_runner",
 ]);
 
@@ -40,6 +41,7 @@ export function composerDefaultModel(agent: Agent | undefined): string {
     // Bedrock/Vertex. Without an explicit agent setting, the default is unknown.
     return typeof env.ANTHROPIC_MODEL === "string" ? env.ANTHROPIC_MODEL.trim() : "";
   }
+  if (agent.adapterType === "agy_local") return DEFAULT_AGY_LOCAL_MODEL;
   if (agent.adapterType === "grok_local") return DEFAULT_GROK_LOCAL_MODEL;
   if (agent.adapterType === "kimi_local") return DEFAULT_KIMI_LOCAL_MODEL;
   if (agent.adapterType === "paperclip_runner") {
@@ -64,7 +66,8 @@ export function composerCatalogProvider(agent: Agent | undefined): string | unde
 
 export function composerEfforts(agent: Agent | undefined, model: string, catalogIds: readonly string[]): readonly string[] {
   if (!agent) return [];
-  const effectiveModel = model.trim() || (agent.adapterType === "grok_local" ? DEFAULT_GROK_LOCAL_MODEL
+  const effectiveModel = model.trim() || (agent.adapterType === "agy_local" ? DEFAULT_AGY_LOCAL_MODEL
+    : agent.adapterType === "grok_local" ? DEFAULT_GROK_LOCAL_MODEL
     : agent.adapterType === "kimi_local" ? DEFAULT_KIMI_LOCAL_MODEL : "");
   if (!effectiveModel) return [];
   const pool = aiRuntimeConnectionBindingSchema.safeParse(agent.runtimeConfig?.aiConnection).data?.mode === "router";
@@ -75,6 +78,7 @@ export function composerEfforts(agent: Agent | undefined, model: string, catalog
   if (!catalogIds.includes(effectiveModel)) return [];
   if (agentHarnessType(agent.adapterType, agent.adapterConfig) === "claude_local") return claudeLocalReasoningEffortsForModel(effectiveModel);
   if (agentHarnessType(agent.adapterType, agent.adapterConfig) === "grok_local") return grokLocalReasoningEffortsForModel(effectiveModel);
+  if (agent.adapterType === "agy_local") return AGY_SUPPORTED_EFFORTS;
   if (agent.adapterType === "pi_local") return ["off", "minimal", "low", "medium", "high", "xhigh"];
   if (agent.adapterType === "kimi_local" && typeof agent.adapterConfig.engine === "string"
     && agent.adapterConfig.engine.trim().toLowerCase() === "cli" && modelSupportsEffort(effectiveModel)) return KIMI_SUPPORTED_EFFORTS;
@@ -99,7 +103,7 @@ export function readComposerRunSettings(overrides: IssueAssigneeAdapterOverrides
 
 function composerEffortKey(adapterType: string | undefined): string | null {
   if (adapterType === "codex_local" || adapterType === "paperclip_runner") return "modelReasoningEffort";
-  if (adapterType === "claude_local" || adapterType === "kimi_local") return "effort";
+  if (adapterType === "agy_local" || adapterType === "claude_local" || adapterType === "kimi_local") return "effort";
   if (adapterType === "grok_local") return "reasoningEffort";
   if (adapterType === "pi_local") return "thinking";
   if (adapterType === "opencode_local") return "variant";

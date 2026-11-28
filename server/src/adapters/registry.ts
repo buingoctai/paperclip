@@ -91,6 +91,17 @@ import {
   models as grokModels,
 } from "@paperclipai/adapter-grok-local";
 import {
+  execute as agyExecute,
+  listAgySkills,
+  syncAgySkills,
+  testEnvironment as agyTestEnvironment,
+  sessionCodec as agySessionCodec,
+} from "@paperclipai/adapter-agy-local/server";
+import {
+  agentConfigurationDoc as agyAgentConfigurationDoc,
+  models as agyModels,
+} from "@paperclipai/adapter-agy-local";
+import {
   execute as kimiExecute,
   listKimiSkills,
   syncKimiSkills,
@@ -920,6 +931,29 @@ const grokLocalAdapter: ServerAdapterModule = {
   loginCapability: grokLoginCapability,
 };
 
+const agyLocalAdapter: ServerAdapterModule = {
+  type: "agy_local",
+  runtimeToolDelivery: "environment",
+  execute: agyExecute,
+  testEnvironment: agyTestEnvironment,
+  listSkills: listAgySkills,
+  syncSkills: syncAgySkills,
+  sessionCodec: agySessionCodec,
+  sessionManagement: getAdapterSessionManagement("agy_local") ?? undefined,
+  supportsToolRefreshOnResume: true,
+  models: agyModels,
+  supportsLocalAgentJwt: true,
+  supportsInstructionsBundle: true,
+  instructionsPathKey: "instructionsFilePath",
+  requiresMaterializedRuntimeSkills: true,
+  getRuntimeCommandSpec: (config) => ({
+    command: readConfiguredCommand(config, "agy"),
+    detectCommand: readConfiguredCommand(config, "agy"),
+    installCommand: null,
+  }),
+  agentConfigurationDoc: agyAgentConfigurationDoc,
+};
+
 const kimiLocalAdapter: ServerAdapterModule = {
   type: "kimi_local",
   runtimeToolDelivery: "environment",
@@ -1025,6 +1059,7 @@ const pausedOverrides = new Set<string>();
 function registerBuiltInAdapters() {
   for (const adapter of [
     acpxLocalAdapter,
+    agyLocalAdapter,
     claudeLocalAdapter,
     codexLocalAdapter,
     paperclipRunnerAdapter,

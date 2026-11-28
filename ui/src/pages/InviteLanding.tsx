@@ -28,6 +28,7 @@ const joinAdapterOptions: AgentAdapterType[] = AGENT_ADAPTER_TYPES.filter(
   (type) => type !== "paperclip_runner",
 );
 const ENABLED_INVITE_ADAPTERS = new Set([
+  "agy_local",
   "claude_local",
   "codex_local",
   "gemini_local",

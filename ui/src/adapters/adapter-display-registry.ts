@@ -79,6 +79,11 @@ const adapterDisplayMap: Record<string, AdapterDisplayInfo> = {
     icon: Sparkles,
     recommended: true,
   },
+  agy_local: {
+    label: "Agy CLI",
+    description: "Antigravity CLI harness",
+    icon: Terminal,
+  },
   codex_local: {
     label: "Codex",
     description: "Codex CLI harness",

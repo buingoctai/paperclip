@@ -44,6 +44,7 @@ import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
   DEFAULT_CODEX_LOCAL_MODEL,
 } from "@paperclipai/adapter-codex-local";
+import { AGY_SUPPORTED_EFFORTS, DEFAULT_AGY_LOCAL_MODEL } from "@paperclipai/adapter-agy-local";
 import { DEFAULT_CLAUDE_LOCAL_MODEL } from "@paperclipai/adapter-claude-local";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@paperclipai/adapter-cursor-local";
 import { DEFAULT_GEMINI_LOCAL_MODEL } from "@paperclipai/adapter-gemini-local";
@@ -340,6 +341,14 @@ const kimiThinkingEffortOptions = [
   { id: "low", label: "Low" },
   { id: "high", label: "High" },
   { id: "max", label: "Max" },
+] as const;
+
+const agyThinkingEffortOptions = [
+  { id: "", label: "Auto" },
+  ...AGY_SUPPORTED_EFFORTS.map((id) => ({
+    id,
+    label: id === "xhigh" ? "X-High" : id[0].toUpperCase() + id.slice(1),
+  })),
 ] as const;
 
 const MAX_TURN_CONTINUATION_DEFAULT_MAX_ATTEMPTS = 2;
@@ -1646,6 +1655,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
           ? openCodeThinkingEffortOptions
           : adapterType === "kimi_local"
             ? kimiThinkingEffortOptions
+            : adapterType === "agy_local"
+              ? agyThinkingEffortOptions
             : adapterType === "pi_local"
               ? [{ id: "", label: "Auto" }, ...["off", "minimal", "low", "medium", "high", "xhigh"].map(id => ({ id, label: id }))]
               : harnessType === "claude_local" || harnessType === "grok_local"
@@ -2105,6 +2116,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                         DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX;
                     } else if (t === "gemini_local") {
                       nextValues.model = DEFAULT_GEMINI_LOCAL_MODEL;
+                    } else if (t === "agy_local") {
+                      nextValues.model = DEFAULT_AGY_LOCAL_MODEL;
                     } else if (t === "kimi_local") {
                       nextValues.model = DEFAULT_KIMI_LOCAL_MODEL;
                     } else if (t === "cursor") {
@@ -2135,7 +2148,9 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                       runner: ["codex_local", "claude_local", "opencode_local", "pi_local"].includes(t) ? "auto" : undefined,
                       adapterConfig: {
                         model:
-                          t === "gemini_local"
+                          t === "agy_local"
+                            ? DEFAULT_AGY_LOCAL_MODEL
+                            : t === "gemini_local"
                             ? DEFAULT_GEMINI_LOCAL_MODEL
                             : t === "kimi_local"
                               ? DEFAULT_KIMI_LOCAL_MODEL
@@ -2412,6 +2427,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                     className={inputClass}
                     placeholder={
                       ({
+                        agy_local: "agy",
                         claude_local: "claude",
                         codex_local: "codex",
                         gemini_local: "gemini",

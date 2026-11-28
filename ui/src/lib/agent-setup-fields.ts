@@ -1,3 +1,4 @@
+import { AGY_SUPPORTED_EFFORTS } from "@paperclipai/adapter-agy-local";
 import { DEFAULT_CODEX_LOCAL_MODEL } from "@paperclipai/adapter-codex-local";
 import { claudeLocalReasoningEffortsForModel, DEFAULT_CLAUDE_LOCAL_MODEL } from "@paperclipai/adapter-claude-local";
 import { grokLocalReasoningEffortsForModel } from "@paperclipai/adapter-grok-local";
@@ -28,6 +29,8 @@ export function setupProviderKeys(adapter: string) {
 
 export function setupEfforts(adapter: string, model = ""): string[] {
   switch (adapter) {
+    case "agy_local":
+      return [...AGY_SUPPORTED_EFFORTS];
     case "claude_local":
       return [...claudeLocalReasoningEffortsForModel(model || DEFAULT_CLAUDE_LOCAL_MODEL)];
     case "codex_local":
@@ -44,6 +47,8 @@ export function setupEfforts(adapter: string, model = ""): string[] {
 }
 
 export const SETUP_LOGIN_HINTS: Record<string, string> = {
+  agy_local:
+    "Uses the existing Agy CLI login on the selected environment's host.",
   cursor:
     "Use a Cursor API key, or run agent login on the selected environment's host.",
   gemini_local:

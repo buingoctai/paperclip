@@ -42,7 +42,7 @@ if [[ "$WITH_SERVER" == "true" ]]; then
   else
     tmux kill-session -t "$SESSION" 2>/dev/null || true
     tmux new-session -d -s "$SESSION" -n "server" -c "$REPO_ROOT"
-    tmux send-keys -t "$SESSION:server" "pnpm dev" Enter
+    tmux send-keys -t "$SESSION:server" "source ~/.nvm/nvm.sh && nvm use 25.9 --silent && pnpm dev" Enter
 
     echo -n "Waiting for server at $API_BASE/api/health"
     until curl -sf "$API_BASE/api/health" &>/dev/null; do
@@ -96,15 +96,34 @@ if [[ -z "$AGENTS_JSON" ]]; then
   exit 1
 fi
 
-# Extract urlKey (shortname) list — filter out agents without one
-AGENT_KEYS=($(echo "$AGENTS_JSON" | python3 -c "
+# Extract "urlKey<TAB>adapterType" pairs — filter out agents without a shortname
+typeset -A AGENT_ADAPTERS
+AGENT_KEYS=()
+while IFS=$'\t' read -r key adapter; do
+  [[ -z "$key" ]] && continue
+  AGENT_KEYS+=("$key")
+  AGENT_ADAPTERS[$key]="$adapter"
+done < <(echo "$AGENTS_JSON" | python3 -c "
 import sys, json
 agents = json.loads(sys.stdin.read(), strict=False)
 for a in agents:
     key = a.get('urlKey') or ''
     if key:
-        print(key)
-"))
+        print(key + '\t' + (a.get('adapterType') or ''))
+")
+
+# Map an adapter type to the interactive CLI binary (default: claude).
+cli_for_adapter() {
+  case "$1" in
+    agy_local)    echo "agy" ;;
+    claude_local) echo "claude" ;;
+    codex_local)  echo "codex" ;;
+    gemini_local) echo "gemini" ;;
+    grok_local)   echo "grok" ;;
+    kimi_local)   echo "kimi" ;;
+    *)            echo "claude" ;;
+  esac
+}
 
 if [[ ${#AGENT_KEYS[@]} -eq 0 ]]; then
   echo "ERROR: No agents with a shortname found for this company."
@@ -123,7 +142,8 @@ fi
 
 FIRST=$([[ "$WITH_SERVER" == "true" ]] && echo false || echo true)
 for agent in "${AGENT_KEYS[@]}"; do
-  echo "  → $agent"
+  CLI_BIN="$(cli_for_adapter "${AGENT_ADAPTERS[$agent]:-}")"
+  echo "  → $agent (${AGENT_ADAPTERS[$agent]:-unknown} → $CLI_BIN)"
   if [[ "$FIRST" == "true" ]]; then
     tmux rename-window -t "$SESSION:0" "$agent"
     FIRST=false
@@ -131,7 +151,7 @@ for agent in "${AGENT_KEYS[@]}"; do
     tmux new-window -t "$SESSION" -n "$agent" -c "$REPO_ROOT"
   fi
 
-  CMD="source ~/.nvm/nvm.sh && nvm use 25.9 --silent && eval \$(npx paperclipai agent local-cli '$agent' --company-id '$COMPANY_ID' --json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(d['exports'])\") && claude"
+  CMD="source ~/.nvm/nvm.sh && nvm use 25.9 --silent && eval \$(npx paperclipai agent local-cli '$agent' --company-id '$COMPANY_ID' --json | python3 -c \"import sys,json; d=json.load(sys.stdin); print(d['exports'])\") && $CLI_BIN"
   tmux send-keys -t "$SESSION:$agent" "$CMD" Enter
 done
 
