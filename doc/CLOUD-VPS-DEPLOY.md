@@ -48,6 +48,14 @@ by the server log when claiming a migrated instance (Option 1).
 Note: `http://paperclip.localtest.me:8080` is plain HTTP (not a browser Secure Context), so the UI polyfills `crypto.randomUUID()` at startup (`ui/src/lib/uuid.ts` / `ui/src/main.tsx`) to ensure `OnboardingWizard` step 4 and other UI flows work smoothly during local smoke testing. Real VPS deployments continue to use HTTPS via Caddy for full browser Secure Context support.
 
 ## 5. Migrating local orgs
+### Optional — prune unwanted local orgs before migrating (Board-only)
+If you only want to migrate specific local organizations (for example `"Great Family Group"` and `"Great Country Group"`) and remove the rest locally first:
+```bash
+./docker/scripts/prune-local-orgs.sh --keep "Great Family Group" --keep "Great Country Group" --dry-run
+./docker/scripts/prune-local-orgs.sh --keep "Great Family Group" --keep "Great Country Group" --apply
+```
+The script verifies every `--keep` name exists, takes a safety `db:backup` before and after, deletes the other orgs via the Board API (`company delete`), removes their disk directories, and writes a clean latest backup under `~/.paperclip/instances/default/data/backups/`.
+
 ### Option 1 - full migration
 1. Stop local Paperclip (or take a consistent dump): `pg_dump` the local DB to a file. **Read-only on the live DB; never modify it.**
 2. Start the cloud stack (section 2), stop `server`: `docker compose ... stop server`.
@@ -66,7 +74,8 @@ Note: absolute paths pointing outside `.paperclip` (e.g. `/Users/x/Documents/...
 Use Company Export/Import in the UI (or CLI) per organisation; moves org structure, agents and instructions without raw DB copy. Re-enter secrets and re-link workspaces.
 
 ## 6. AI provider auth on the VPS
-- `claude`, `codex`, `gemini`, `opencode`: set API keys in `.env.prod` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`) or add via Apps -> Connections. CLIs store login state under `HOME=/paperclip` (persistent volume), so `docker compose exec -u node server claude login` also persists.
+> Note: `customize/paperclip` builds a lean image bundling only **`claude`** and **`agy`** CLIs (to add `codex`, `gemini`, or `opencode` later, restore them in `Dockerfile`).
+- `claude`: set `ANTHROPIC_API_KEY` in `.env.prod`, configure via Apps -> Connections, or log in with OAuth (`docker compose exec -it -u node server claude login`). CLIs store login state under `HOME=/paperclip` (persistent volume).
 - `agy` (Antigravity CLI): installed by the Dockerfile to `/usr/local/bin/agy` (`install.sh --dir /usr/local/bin`), runs as user `node`. Tested in the Linux container: **no keyring/dbus needed**. Running `agy -p hi` unauthenticated prints a Google OAuth URL and "paste the authorization code here" (60 s timeout), so headless/remote login = open the URL in any browser, sign in, paste the code. Do it in a TTY so the 60 s window is workable: `docker compose exec -it -u node server agy` (then paste the code). State is written under `$HOME/.gemini/antigravity-cli` = `/paperclip/.gemini/...` on the persistent volume. Not tested: completing the login with a real Google account and `agy` self-update behaviour. Fallback if headless login is not viable: switch those agents to `gemini_local` or `claude_local`.
 
 ## 7. Backup / restore / upgrade
