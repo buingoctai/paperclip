@@ -384,7 +384,13 @@ WORKDIR /app
 RUN echo "cli-tools-epoch: ${CLI_TOOLS_CACHE_EPOCH}" \
   && npm install --global --omit=dev @anthropic-ai/claude-code@latest \
   && apt-get update \
-  && apt-get install -y --no-install-recommends openssh-client jq \
+  && apt-get install -y --no-install-recommends \
+    openssh-client jq unzip ffmpeg \
+    libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 \
+    libcairo2 libcups2t64 libdbus-1-3 libdrm2 libgbm1 libglib2.0-0t64 \
+    libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 libxcomposite1 \
+    libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
+    libfontconfig1 libfreetype6 fonts-liberation fonts-noto-color-emoji fonts-freefont-ttf \
   && rm -rf /var/lib/apt/lists/* \
   && curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin \
   && chmod 755 /usr/local/bin/agy \
@@ -438,6 +444,9 @@ ENV PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH=/opt/paperclip-runner/provider-pa
 ARG PAPERCLIP_BUILD_VERSION=""
 ENV NODE_ENV=production \
   HOME=/paperclip \
+  BUN_INSTALL=/paperclip/.bun \
+  PLAYWRIGHT_BROWSERS_PATH=/paperclip/.cache/ms-playwright \
+  PATH="/paperclip/.bun/bin:${PATH}" \
   HOST=0.0.0.0 \
   PORT=3100 \
   SERVE_UI=true \
