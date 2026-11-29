@@ -206,6 +206,29 @@ describe("AuthPage", () => {
     });
   });
 
+  it("hides public sign-up and shows the invite-only note when sign-up is disabled", async () => {
+    healthMock.mockResolvedValue({
+      status: "ok",
+      deploymentMode: "authenticated",
+      publicSignUpEnabled: false,
+      signupMode: "invite_only",
+    });
+    const { root } = await mount();
+
+    expect(container.textContent).toContain("Sign in to Paperclip");
+    expect(container.textContent).toContain(
+      "New accounts are invite-only. Ask an organization owner for an invitation link.",
+    );
+    expect(container.textContent).not.toContain("Need an account?");
+    expect(
+      Array.from(container.querySelectorAll("button")).some((b) => b.textContent === "Create one"),
+    ).toBe(false);
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
   it("uses new-password autocomplete in sign-up mode", async () => {
     const { root } = await mount();
 

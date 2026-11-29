@@ -22,7 +22,7 @@ export function AuthPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [mode, setMode] = useState<AuthMode>("sign_in");
+  const [requestedMode, setMode] = useState<AuthMode>("sign_in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,6 +45,10 @@ export function AuthPage() {
   // One boot-time answer for the sign-in page: an outage stays on the loading
   // screen,and a no-data failure gets readable copy with Retry instead of a
   // raw error line so a transient blip cannot be mistaken for self-hosted mode.
+
+  const inviteOnly =
+    healthQuery.data?.publicSignUpEnabled === false || healthQuery.data?.signupMode === "invite_only";
+  const mode: AuthMode = inviteOnly ? "sign_in" : requestedMode;
 
   const bootError = healthQuery.error ?? sessionError;
 
@@ -223,6 +227,11 @@ export function AuthPage() {
             </Button>
           </form>
 
+          {inviteOnly ? (
+            <p className="mt-5 text-sm text-muted-foreground">
+              New accounts are invite-only. Ask an organization owner for an invitation link.
+            </p>
+          ) : (
           <div className="mt-5 text-sm text-muted-foreground">
             {mode === "sign_in" ? "Need an account?" : "Already have an account?"}{" "}
             <button
@@ -236,6 +245,7 @@ export function AuthPage() {
               {mode === "sign_in" ? "Create one" : "Sign in"}
             </button>
           </div>
+          )}
         </div>
       </div>
 

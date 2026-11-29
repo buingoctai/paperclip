@@ -131,6 +131,7 @@ export function healthRoutes(
     databaseBackupHealth?: InspectDatabaseBackupHealthOptions;
     runtimeEnv?: CloudInstanceEnv;
     isWarmStandby?: () => boolean;
+    authDisableSignUp?: boolean;
   } = {
     deploymentMode: "local_trusted",
     deploymentExposure: "private",
@@ -413,6 +414,8 @@ export function healthRoutes(
         status: healthStatus,
         deploymentMode: opts.deploymentMode,
         deploymentExposure: opts.deploymentExposure,
+        publicSignUpEnabled: !opts.authDisableSignUp,
+        signupMode: opts.authDisableSignUp ? "invite_only" : "open",
         localAiLoginSupported: supportsLocalAiLogin(opts),
         hostedGoogleAiLoginSupported: supportsHostedGoogleAiLogin(opts),
         commit,
@@ -438,6 +441,8 @@ export function healthRoutes(
       commit,
       deploymentMode: opts.deploymentMode,
       deploymentExposure: opts.deploymentExposure,
+      publicSignUpEnabled: !opts.authDisableSignUp,
+      signupMode: opts.authDisableSignUp ? "invite_only" : "open",
       localAiLoginSupported: supportsLocalAiLogin(opts),
       hostedGoogleAiLoginSupported: supportsHostedGoogleAiLogin(opts),
       authReady: opts.authReady,
