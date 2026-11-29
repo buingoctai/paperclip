@@ -1,0 +1,8 @@
+# Auto-HTTPS (Let's Encrypt) for the domain pointing at this VPS.
+# Caddy proxies WebSockets transparently; no extra config is required.
+{$PAPERCLIP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy server:3100 {
+		flush_interval -1
+	}
+}

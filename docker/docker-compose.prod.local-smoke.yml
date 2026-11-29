@@ -1,0 +1,9 @@
+# Local smoke override (no public DNS / no ACME). Use together with the prod file:
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose.prod.local-smoke.yml up -d --build
+# Serves plain HTTP on http://localhost:8080 via Caddy (domain ":80" => no TLS).
+services:
+  caddy:
+    environment:
+      PAPERCLIP_DOMAIN: ":80"
+    ports: !override
+      - "8080:80"
