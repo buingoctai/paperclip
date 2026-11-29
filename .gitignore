@@ -107,3 +107,7 @@ test-results/
 # Content-addressed CI task results
 .turbo/
 scripts/scale-ramp/results/
+
+# cloud VPS deploy secrets/backups
+docker/.env.prod
+docker/backups/
