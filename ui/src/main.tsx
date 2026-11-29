@@ -37,8 +37,11 @@ import { captureQueryException } from "./lib/sentry";
 import { startPersistedQueryCache } from "./lib/persisted-query-cache";
 import { adoptHardLoadChatBootstrap } from "./lib/issue-chat-bootstrap";
 import { hasPendingWrites, subscribePendingWrites } from "./lib/reload-safety";
+import { installCryptoRandomUuidPolyfill } from "./lib/uuid";
 import "@mdxeditor/editor/style.css";
 import "./index.css";
+
+installCryptoRandomUuidPolyfill();
 
 initPluginBridge(React, ReactDOM);
 

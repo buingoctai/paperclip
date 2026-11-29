@@ -45,7 +45,7 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose
 Open the invite URL in a browser, sign up, accept -> `bootstrapStatus` becomes `ready`. The `/board-claim/<token>` URL is printed
 by the server log when claiming a migrated instance (Option 1).
 
-Note: `http://paperclip.localtest.me:8080` is plain HTTP (not a browser Secure Context), so `OnboardingWizard` step 4 (`crypto.randomUUID()`) shows `"Couldn't open setup"` after creating an organization. This does **not** occur on a real VPS served over HTTPS (`https://...`). During local smoke testing you can open `/<ORG_PREFIX>/dashboard` directly after org creation.
+Note: `http://paperclip.localtest.me:8080` is plain HTTP (not a browser Secure Context), so the UI polyfills `crypto.randomUUID()` at startup (`ui/src/lib/uuid.ts` / `ui/src/main.tsx`) to ensure `OnboardingWizard` step 4 and other UI flows work smoothly during local smoke testing. Real VPS deployments continue to use HTTPS via Caddy for full browser Secure Context support.
 
 ## 5. Migrating local orgs
 ### Option 1 - full migration

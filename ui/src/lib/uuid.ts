@@ -1,8 +1,4 @@
-/** Browser UUIDs also work on plain-HTTP LAN and tailnet previews. */
-export function createUuid(): string {
-  const webCrypto = globalThis.crypto;
-  if (typeof webCrypto?.randomUUID === "function") return webCrypto.randomUUID();
-
+function createUuidFallback(webCrypto?: Pick<Crypto, "getRandomValues">): string {
   const bytes = new Uint8Array(16);
   if (typeof webCrypto?.getRandomValues === "function") webCrypto.getRandomValues(bytes);
   else for (let index = 0; index < bytes.length; index++) bytes[index] = Math.floor(Math.random() * 256);
@@ -10,4 +6,43 @@ export function createUuid(): string {
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0"));
   return [hex.slice(0, 4).join(""), hex.slice(4, 6).join(""), hex.slice(6, 8).join(""), hex.slice(8, 10).join(""), hex.slice(10).join("")].join("-");
+}
+
+/** Browser UUIDs also work on plain-HTTP LAN and tailnet previews. */
+export function createUuid(): string {
+  const webCrypto = globalThis.crypto;
+  if (typeof webCrypto?.randomUUID === "function") return webCrypto.randomUUID();
+  return createUuidFallback(webCrypto);
+}
+
+/**
+ * Polyfills `crypto.randomUUID()` in non-secure browser contexts (e.g. plain
+ * HTTP local smoke or LAN previews) so upstream UI components calling
+ * `crypto.randomUUID()` directly keep working without throwing.
+ */
+export function installCryptoRandomUuidPolyfill(webCrypto: Crypto | undefined = globalThis.crypto): boolean {
+  if (!webCrypto || typeof webCrypto.randomUUID === "function") return false;
+
+  const fallback = () => createUuidFallback(webCrypto);
+  try {
+    Object.defineProperty(webCrypto, "randomUUID", {
+      value: fallback,
+      configurable: true,
+      writable: true,
+    });
+  } catch {
+    const proto = Object.getPrototypeOf(webCrypto);
+    if (!proto) return false;
+    try {
+      Object.defineProperty(proto, "randomUUID", {
+        value: fallback,
+        configurable: true,
+        writable: true,
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  return typeof webCrypto.randomUUID === "function";
 }
