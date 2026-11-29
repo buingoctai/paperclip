@@ -14,7 +14,7 @@ Single-VPS stack: Postgres 17 + Paperclip server + Caddy (auto-HTTPS), in `docke
 
 ## 2. Deploy
 ```bash
-git clone -b feat/cloud-deploy-poc https://github.com/buingoctai/paperclip.git && cd paperclip/docker
+git clone -b customize/paperclip https://github.com/buingoctai/paperclip.git && cd paperclip/docker
 cp .env.prod.example .env.prod && chmod 600 .env.prod
 # fill PAPERCLIP_DOMAIN, PAPERCLIP_PUBLIC_URL; generate secrets:
 for k in POSTGRES_PASSWORD BETTER_AUTH_SECRET PAPERCLIP_TOOL_ACTION_SIGNING_SECRET; do echo "$k=$(openssl rand -hex 32)"; done
@@ -44,6 +44,8 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose
 (The override uses the compose `!override` tag; needs Docker Compose >= 2.24. If the Docker CLI cannot find `buildx`/`compose` plugins, set `DOCKER_CONFIG` to the real `~/.docker`.)
 Open the invite URL in a browser, sign up, accept -> `bootstrapStatus` becomes `ready`. The `/board-claim/<token>` URL is printed
 by the server log when claiming a migrated instance (Option 1).
+
+Note: `http://paperclip.localtest.me:8080` is plain HTTP (not a browser Secure Context), so `OnboardingWizard` step 4 (`crypto.randomUUID()`) shows `"Couldn't open setup"` after creating an organization. This does **not** occur on a real VPS served over HTTPS (`https://...`). During local smoke testing you can open `/<ORG_PREFIX>/dashboard` directly after org creation.
 
 ## 5. Migrating local orgs
 ### Option 1 - full migration
