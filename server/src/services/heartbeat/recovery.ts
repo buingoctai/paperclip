@@ -302,7 +302,6 @@ export const HEARTBEAT_RUN_TERMINAL_STATUSES = [
 ] as const;
 
 const SESSIONED_LOCAL_ADAPTERS = new Set([
-  "agy_local",
   "claude_local",
   "codex_local",
   "cursor",

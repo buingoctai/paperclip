@@ -79,13 +79,6 @@ const adapterDisplayMap: Record<string, AdapterDisplayInfo> = {
     icon: Sparkles,
     recommended: true,
   },
-  agy_local: {
-    label: "Agy CLI",
-    description: "Antigravity CLI harness",
-    icon: Terminal,
-    // Existing agents keep working; new setups use Google Antigravity instead.
-    hideFromVisualSelection: true,
-  },
   codex_local: {
     label: "Codex",
     description: "Codex CLI harness",
