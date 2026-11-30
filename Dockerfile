@@ -378,7 +378,7 @@ ARG CLI_TOOLS_CACHE_EPOCH=""
 WORKDIR /app
 # Tool and OS layer BEFORE the app copy: it references nothing from /app, and
 # the app copy changes on every commit — ordered the other way around, this
-# (the single most expensive layer: Claude + AGY CLI toolchains + apt, per arch)
+# (the single most expensive layer: Claude CLI toolchain + apt, per arch)
 # can never hit the layer cache and rebuilds on every build.
 RUN echo "cli-tools-epoch: ${CLI_TOOLS_CACHE_EPOCH}" \
   && npm install --global --omit=dev @anthropic-ai/claude-code@latest \
@@ -391,10 +391,7 @@ RUN echo "cli-tools-epoch: ${CLI_TOOLS_CACHE_EPOCH}" \
     libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
     libfontconfig1 libfreetype6 fonts-liberation fonts-noto-color-emoji fonts-freefont-ttf \
   && rm -rf /var/lib/apt/lists/* \
-  && curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin \
-  && chmod 755 /usr/local/bin/agy \
   && gosu node claude --version \
-  && gosu node agy --version \
   && mkdir -p /paperclip \
   && chown node:node /paperclip
 

@@ -5,7 +5,7 @@ Single-VPS stack: Postgres 17 + Paperclip server + Caddy (auto-HTTPS), in `docke
 > **Verification status (2026-11-29, macOS Docker Desktop, arm64):** image build, CLI versions,
 > compose smoke (health, UI, admin bootstrap, restart persistence), backup/restore and the migration
 > SQL were all run and passed - details in "Verification results" at the bottom. NOT tested: real
-> Let's Encrypt issuance on a public VPS, `agy` login completion (needs a Google account), amd64 build.
+> Let's Encrypt issuance on a public VPS, amd64 build.
 
 ## 1. VPS setup
 - Ubuntu 22.04+/Debian 12, >= 4 vCPU / 8 GB RAM / 60 GB disk (image is large).
@@ -74,10 +74,9 @@ Note: absolute paths pointing outside `.paperclip` (e.g. `/Users/x/Documents/...
 Use Company Export/Import in the UI (or CLI) per organisation; moves org structure, agents and instructions without raw DB copy. Re-enter secrets and re-link workspaces.
 
 ## 6. AI provider auth on the VPS
-> Note: `customize/paperclip` builds a lean image bundling only **`claude`** and **`agy`** CLIs (to add `codex`, `gemini`, or `opencode` later, restore them in `Dockerfile`).
+> Note: `customize/paperclip` builds a lean image bundling only the **`claude`** CLI (to add `codex`, `gemini`, or `opencode` later, restore them in `Dockerfile`).
 > It also pre-installs `unzip`, `ffmpeg`, Debian Trixie headless Chromium/Playwright runtime libraries + fonts, and adds `/paperclip/.bun/bin` to `PATH` (with `BUN_INSTALL=/paperclip/.bun` and `PLAYWRIGHT_BROWSERS_PATH=/paperclip/.cache/ms-playwright`) for `gstack` and `epic-infographics`. See `doc/CLOUD-VPS-SETUP-HUMYLA.md` for the full production setup and operations runbook.
 - `claude`: set `ANTHROPIC_API_KEY` in `.env.prod`, configure via Apps -> Connections, or log in with OAuth (`docker compose exec -it -u node server claude login`). CLIs store login state under `HOME=/paperclip` (persistent volume).
-- `agy` (Antigravity CLI): installed by the Dockerfile to `/usr/local/bin/agy` (`install.sh --dir /usr/local/bin`), runs as user `node`. Tested in the Linux container: **no keyring/dbus needed**. Running `agy -p hi` unauthenticated prints a Google OAuth URL and "paste the authorization code here" (60 s timeout), so headless/remote login = open the URL in any browser, sign in, paste the code. Do it in a TTY so the 60 s window is workable: `docker compose exec -it -u node server agy` (then paste the code). State is written under `$HOME/.gemini/antigravity-cli` = `/paperclip/.gemini/...` on the persistent volume. Not tested: completing the login with a real Google account and `agy` self-update behaviour. Fallback if headless login is not viable: switch those agents to `gemini_local` or `claude_local`.
 
 ## 7. Backup / restore / upgrade
 ```bash
@@ -86,13 +85,9 @@ docker/scripts/restore.sh /srv/backups/paperclip-<ts>   # destructive
 git pull && docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build   # upgrade; back up first
 ```
 
-## 8. `agy_local` session-resume CWD investigation
-Symptom: after `file-sync/runs/<old-run-id>/live` is deleted between heartbeats, a resumed agy conversation's `run_command` fails with "no such directory".
-Findings (code read only, not reproduced): `execute.ts` already refuses resume when the saved `sessionParams.cwd` differs from the current execution cwd (lines ~403-422), and `ensureAbsoluteDirectory(cwd, {createIfMissing:true})` recreates the cwd (not reproduced; no code change made). So the failure occurs when agy resumes a conversation whose *internally stored* workspace is the removed directory (agy keeps its own conversation state, outside Paperclip's check, and the new cwd is a different path). No safe minimal fix was applied. Recommendation: when a resume is requested and the saved cwd no longer exists on disk, start a fresh conversation (treat missing saved cwd as non-resumable) - follow-up task with a reproduction test.
-
 ## Verification results
 - `docker build -t paperclip-poc .` : OK (no lockfile/workspace errors; ~35 min cold on arm64).
-- Versions in image (as `node`): claude 2.1.332, codex-cli 0.172.0, gemini 0.71.1, opencode 1.19.6, agy 1.5.20 (`/usr/local/bin/agy`, `HOME=/paperclip`).
+- Versions in image (as `node`): claude 2.1.332, codex-cli 0.172.0, gemini 0.71.1, opencode 1.19.6.
 - Compose smoke: db healthy, `/api/health` status ok via Caddy, UI 200, first-admin signup + invite accept -> `bootstrapStatus: ready`, session + state survive `restart`.
 - Backup + restore scripts: round trip OK (server healthy, bootstrap `ready` afterwards).
 - `migrate-rewrite-paths.sql`: on a throwaway postgres:17 container, dry-run changed nothing and listed affected columns; `--apply` rewrote `/Users/x/.paperclip/...` -> `/paperclip/...` in text + jsonb; paths outside `.paperclip` untouched. `.sh` guards refuse port 54329, localhost DB `paperclip`, and mismatched `--confirm-db`.

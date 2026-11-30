@@ -24,15 +24,15 @@ Sau khi hoàn tất Phase 1, hệ thống của bạn hoạt động theo mô h�
 | **VPS** | Hetzner Cloud **`CPX22`** · Location: **Falkenstein (`fsn1`)** · OS: **Ubuntu 24.04 LTS** |
 | **Tài nguyên VPS** | `2 vCPU` · `4 GB RAM` + **`4 GB Swap`** · `80 GB SSD` · IPv4: **`46.224.101.44`** |
 | **Domain & DNS** | **`humyla.com`** trên Cloudflare · Bản ghi `A` → `46.224.101.44` · Trạng thái: **`DNS only`** (đám mây xám) |
-| **Docker Stack (`~/paperclip/docker/docker-compose.prod.yml`)** | 3 container: **`db`** (`postgres:17-alpine`), **`server`** (Paperclip + `claude` & `agy`, `HOME=/paperclip`), **`caddy`** (`caddy:2-alpine`, Auto-HTTPS Let's Encrypt + WebSocket proxy) |
-| **Các commit nền tảng trên `customize/paperclip`** | Cloud PoC (`1edc624f6` / `53b7678cb`), Polyfill `crypto.randomUUID()` trên HTTP (`44e6149d2`), 6 file `agy_local` (`7686233bf`), Dockerfile rút gọn 2 CLI `claude` + `agy` (`3a801b492`), và bản tối ưu `Dockerfile` cài sẵn `unzip`, `ffmpeg`, thư viện nền + fonts Chromium/Playwright (Debian Trixie), `BUN_INSTALL=/paperclip/.bun`, `PLAYWRIGHT_BROWSERS_PATH=/paperclip/.cache/ms-playwright` & `/paperclip/.bun/bin` trong `PATH` (không cần cài lại gói OS khi rebuild) |
+| **Docker Stack (`~/paperclip/docker/docker-compose.prod.yml`)** | 3 container: **`db`** (`postgres:17-alpine`), **`server`** (Paperclip + `claude`, `HOME=/paperclip`), **`caddy`** (`caddy:2-alpine`, Auto-HTTPS Let's Encrypt + WebSocket proxy) |
+| **Các commit nền tảng trên `customize/paperclip`** | Cloud PoC (`1edc624f6` / `53b7678cb`), Polyfill `crypto.randomUUID()` trên HTTP (`44e6149d2`), Dockerfile rút gọn chỉ còn CLI `claude`, và bản tối ưu `Dockerfile` cài sẵn `unzip`, `ffmpeg`, thư viện nền + fonts Chromium/Playwright (Debian Trixie), `BUN_INSTALL=/paperclip/.bun`, `PLAYWRIGHT_BROWSERS_PATH=/paperclip/.cache/ms-playwright` & `/paperclip/.bun/bin` trong `PATH` (không cần cài lại gói OS khi rebuild) |
 
 ### Sơ đồ kiến trúc & luồng phát triển
 
 ```mermaid
 flowchart LR
   MacDev["Mac Local (Dev Paperclip trên nhánh customize/paperclip)"] -->|"git push"| GitHub["GitHub (buingoctai/paperclip)"]
-  GitHub -->|"git pull và docker compose build"| VPSServer["Paperclip Server (claude và agy CLI)"]
+  GitHub -->|"git pull và docker compose build"| VPSServer["Paperclip Server (claude CLI)"]
   User["Người dùng (Mac hoặc Điện thoại)"] -->|"HTTPS 443"| CF["Cloudflare DNS (humyla.com DNS only)"]
   CF -->|"46.224.101.44"| Caddy["Caddy 2 (Auto-HTTPS Let's Encrypt)"]
   Caddy -->|"Proxy HTTP và WebSocket"| VPSServer
@@ -274,9 +274,9 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T server pr
 
 ---
 
-## 6. Phần 4 — Đăng nhập 2 AI CLI (`claude` & `agy`) bằng Subscription trên VPS
+## 6. Phần 4 — Đăng nhập AI CLI (`claude`) bằng Subscription trên VPS
 
-Thông tin đăng nhập được lưu bền vững trong volume `/paperclip` (`/paperclip/.claude` và `/paperclip/.gemini/antigravity-cli`), không bị mất khi restart hoặc nâng cấp container. Chạy tại `~/paperclip/docker` trên VPS (`ssh root@46.224.101.44`):
+Thông tin đăng nhập được lưu bền vững trong volume `/paperclip` (`/paperclip/.claude`), không bị mất khi restart hoặc nâng cấp container. Chạy tại `~/paperclip/docker` trên VPS (`ssh root@46.224.101.44`):
 
 ### 6.1 Đăng nhập `claude` (Claude Pro / Max Subscription)
 
@@ -289,17 +289,6 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml exec -it -u node 
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T -u node server claude auth status
 ```
 
-### 6.2 Đăng nhập `agy` (Google / Antigravity Subscription)
-*(Mở sẵn trình duyệt trên Mac và đăng nhập đúng tài khoản Google trước vì cửa sổ chờ dán mã chỉ mở 60 giây.)*
-
-```bash
-cd ~/paperclip/docker
-docker compose --env-file .env.prod -f docker-compose.prod.yml exec -it -u node server agy
-```
-*(Mở link Google OAuth trên Mac → Allow → dán mã vào Terminal VPS trong 60 giây → kiểm tra:)*
-```bash
-docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T -u node server agy -p "say ok"
-```
 
 ### 6.3 Đăng nhập Subscription ngay trên giao diện web (Managed AI Connection)
 
@@ -308,11 +297,11 @@ Mặc định, nút **Connect → Subscription** bị tắt trên bản public. 
 ```
 PAPERCLIP_TRUSTED_MCP_RUNTIME_HOST=docker-server
 ```
-Sau đó `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`, rồi kiểm tra `curl -s https://humyla.com/api/health` có `"localAiLoginSupported":true`. Harness **Google Antigravity** dùng kết nối **Google**, Claude dùng kết nối **Anthropic**. (`Agy CLI` / `agy_local` không còn trong danh sách *Choose harness* và không dùng Managed AI Connection — xem 6.4.)
+Sau đó `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`, rồi kiểm tra `curl -s https://humyla.com/api/health` có `"localAiLoginSupported":true`. Harness **Google Antigravity** dùng kết nối **Google**, Claude dùng kết nối **Anthropic**. (Adapter `Agy CLI` / `agy_local` đã được gỡ hoàn toàn — xem 6.4.)
 
-### 6.4 Google Antigravity Subscription runtime (thay cho `Agy CLI`)
+### 6.4 Google Antigravity Subscription runtime
 
-`Agy CLI` (`agy_local`) đã bị ẩn khỏi mọi danh sách *Choose harness*; agent cũ vẫn chạy bình thường. Harness mới là **Google Antigravity** (`antigravity_runtime`), cần runtime `agy_acp_server.par` v1.5.2 (`1.5.2-paperclip.2`) đã được pin và patch sẵn.
+Adapter `Agy CLI` (`agy_local`) đã bị gỡ hoàn toàn. Harness Google là **Google Antigravity** (`antigravity_runtime`), cần runtime `agy_acp_server.par` v1.5.2 (`1.5.2-paperclip.2`) đã được pin và patch sẵn.
 
 **Bước 1 — Cài đặt runtime** (idempotent, chạy lại an toàn; lỗi sẽ thoát mã khác 0):
 
@@ -330,7 +319,7 @@ Sau đó `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d -
 
 **Bước 2 — Đăng nhập Google Subscription trên `https://humyla.com`:** mở sẵn trình duyệt trên Mac với đúng tài khoản Google → vào cấu hình agent / AI Connections → chọn **Google** → **Subscription** → **Connect**. Trình duyệt mở trang đăng nhập Google; sau khi Allow, trình duyệt chuyển về `http://127.0.0.1:...` (trang sẽ báo không kết nối được — bình thường). **Copy toàn bộ URL redirect `http://127.0.0.1:...` đó và dán lại vào ô trên giao diện humyla.com**, rồi xác nhận. Nếu báo `runtime_unavailable` nghĩa là Bước 1 chưa chạy/chưa thành công.
 
-**Bước 3 — Chuyển agent `agy_local` hiện tại sang Google Antigravity:** với từng agent (CEO, Advisor, Finance Guide, QA, Family Coach, PM) → *Configuration* → ô **Harness** đang hiển thị `Agy CLI` → chọn **Google Antigravity** (hoặc **Claude Code**), chọn model, rồi Save. Lưu ý:
+**Lưu ý:**
 - Chế độ chạy là `per_turn` (mỗi lượt khởi động một phiên mới).
 - Agent chạy trong môi trường host của Paperclip (không phải sandbox riêng) — cần bước 1 được cài ở đúng user chạy Paperclip.
 
@@ -342,12 +331,11 @@ Sau đó `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d -
 2. **Thư viện hệ thống trong container (`unzip`, `ffmpeg`, thư viện nền + fonts Chromium/Playwright & `bun` `PATH`):**
    - Đã được **tích hợp sẵn trong `Dockerfile`** trên nhánh `customize/paperclip` (`unzip`, `ffmpeg`, 21 thư viện runtime headless Chromium Debian Trixie + 5 gói fonts, cùng `BUN_INSTALL=/paperclip/.bun`, `PLAYWRIGHT_BROWSERS_PATH=/paperclip/.cache/ms-playwright`, và `PATH="/paperclip/.bun/bin:$PATH"`).
    - *(Chỉ cần chạy tay bằng `apt-get` một lần duy nhất cho container đang chạy từ image build trước khi cập nhật `Dockerfile`; từ lần `docker compose up -d --build` tiếp theo mọi gói OS và `PATH` cho `bun` đã có sẵn tự động.)*
-3. **Cài `gstack` (`https://github.com/garrytan/gstack`) cho cả `claude` và `agy`:**
+3. **Cài `gstack` (`https://github.com/garrytan/gstack`) cho `claude`:**
    - Cài `bun` vào `/paperclip/.bun`, clone `gstack` vào `/paperclip/.claude/skills/gstack`.
-   - Chạy `./setup --host claude --no-prefix --no-plan-tune-hooks` và `./setup --host agy --no-plan-tune-hooks`.
-   - Cấu hình `/paperclip/.gemini/config/skills.json` trỏ `/paperclip/.gemini/antigravity-cli/skills` với `exclude: ["gstack\\.bak.*"]` để `agy` nhận đầy đủ bộ skill.
+   - Chạy `./setup --host claude --no-prefix --no-plan-tune-hooks`.
 4. **Cài `epic-infographics` (`https://github.com/OrRon/EpicInfographics`):**
-   - Clone vào `/paperclip/.claude/skills/epic-infographics` và tạo symlink sang `/paperclip/.gemini/config/skills/epic-infographics` cho `agy`.
+   - Clone vào `/paperclip/.claude/skills/epic-infographics`.
    - Cài `playwright` + Chromium (`PLAYWRIGHT_BROWSERS_PATH=/paperclip/.cache/ms-playwright`) vào volume `/paperclip`.
 
 > [!IMPORTANT]
@@ -359,7 +347,7 @@ Sau đó `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d -
 ## 8. Phần 6 — Kiểm thử thực tế, Workspace GitHub & Tự động Backup
 
 ### 8.1 Kiểm thử chạy thật & cấu hình Workspace Project trên Cloud
-- Đã kiểm tra trên `https://humyla.com` đủ 2 org (`Great Family Group`, `Great Country Group`), bundled skills và cả 2 agent `claude_local` & `agy_local`.
+- Đã kiểm tra trên `https://humyla.com` đủ 2 org (`Great Family Group`, `Great Country Group`), bundled skills và agent `claude_local`.
 - **Workspace cho Project phần mềm trên Cloud:** Các đường dẫn code ngoài `.paperclip` trên Mac (như `/Users/taibui/Documents/Projects/...`) không tồn tại trên VPS. Với project code nào muốn chạy trên Cloud, vào **Project → Settings / Workspaces** trên `https://humyla.com` để gắn **URL GitHub repo**.
 - **Lưu ý dùng song song 2 môi trường:**
   - Dùng **Local Paperclip (Mac)** để dev chính **Paperclip**.
@@ -382,7 +370,7 @@ crontab -l
 ```
 
 > [!CAUTION]
-> Thư mục `/srv/backups/paperclip-<timestamp>/` gồm `db.sql.gz` và `paperclip-data.tar.gz` (chứa **secrets master key** và session đăng nhập `claude`/`agy`). Luôn giữ kín thư mục này (quyền file `chmod 600`).
+> Thư mục `/srv/backups/paperclip-<timestamp>/` gồm `db.sql.gz` và `paperclip-data.tar.gz` (chứa **secrets master key** và session đăng nhập `claude`). Luôn giữ kín thư mục này (quyền file `chmod 600`).
 
 ---
 
