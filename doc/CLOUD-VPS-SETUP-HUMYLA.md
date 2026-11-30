@@ -301,6 +301,15 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml exec -it -u node 
 docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T -u node server agy -p "say ok"
 ```
 
+### 6.3 Đăng nhập Subscription ngay trên giao diện web (Managed AI Connection)
+
+Mặc định, nút **Connect → Subscription** bị tắt trên bản public. Để bật, trong `~/paperclip/docker/.env.prod` thêm dòng:
+
+```
+PAPERCLIP_TRUSTED_MCP_RUNTIME_HOST=docker-server
+```
+Sau đó `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`, rồi kiểm tra `curl -s https://humyla.com/api/health` có `"localAiLoginSupported":true`. Agent `agy_local` dùng chung kết nối **Google (Antigravity)** với Claude dùng kết nối **Anthropic**.
+
 ---
 
 ## 7. Phần 5 — Cài đặt & Đồng bộ Skills trên Cloud (0 copy từ local)
