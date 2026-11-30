@@ -477,4 +477,34 @@ describe("AgentConfigForm session replay masking", () => {
     expect(document.body.querySelector('[data-value="antigravity_runtime"]')).toBeNull();
     expect(document.body.querySelector('[data-value="copilot_runtime"]')).toBeNull();
   });
+  it("hides Agy CLI from the Harness options but still shows it as the current value of existing agents", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <AdapterTypeDropdown value="agy_local" onChange={vi.fn()} disabledTypes={new Set()} nativeAcpxHarnessesEnabled />
+        </QueryClientProvider>,
+      );
+    });
+    await flushReact();
+
+    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="Harness"]');
+    expect(trigger).not.toBeNull();
+    expect(trigger!.textContent).toContain("Agy CLI");
+    await act(async () => {
+      trigger!.click();
+    });
+    await flushReact();
+
+    expect(document.body.querySelector('[data-value="agy_local"]')).toBeNull();
+    expect(document.body.querySelector('[data-value="antigravity_runtime"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-value="claude_local"]')).not.toBeNull();
+  });
 });

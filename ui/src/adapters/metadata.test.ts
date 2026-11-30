@@ -37,6 +37,11 @@ describe("adapter metadata", () => {
     expect(isEnabledAdapterType("http")).toBe(false);
   });
 
+  it("hides Agy CLI from visual selection while keeping its label", () => {
+    expect(isVisualAdapterChoice("agy_local")).toBe(false);
+    expect(isVisualAdapterChoice("claude_local")).toBe(true);
+  });
+
   it("marks the retired ACPX adapter as unavailable for new selections", () => {
     expect(isEnabledAdapterType("acpx_local")).toBe(false);
     expect(isValidAdapterType("acpx_local")).toBe(false);

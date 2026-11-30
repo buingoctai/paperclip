@@ -42,7 +42,6 @@ export function aiProviderForAdapter(
       grok_local: "xai",
       copilot_runtime: "github",
       antigravity_runtime: "google",
-      agy_local: "google",
       gemini_local: "google",
       hermes_local: "openrouter",
     } as Record<string, AiProvider>

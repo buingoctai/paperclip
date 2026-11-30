@@ -308,7 +308,31 @@ Mặc định, nút **Connect → Subscription** bị tắt trên bản public. 
 ```
 PAPERCLIP_TRUSTED_MCP_RUNTIME_HOST=docker-server
 ```
-Sau đó `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`, rồi kiểm tra `curl -s https://humyla.com/api/health` có `"localAiLoginSupported":true`. Agent `agy_local` dùng chung kết nối **Google (Antigravity)** với Claude dùng kết nối **Anthropic**.
+Sau đó `docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build`, rồi kiểm tra `curl -s https://humyla.com/api/health` có `"localAiLoginSupported":true`. Harness **Google Antigravity** dùng kết nối **Google**, Claude dùng kết nối **Anthropic**. (`Agy CLI` / `agy_local` không còn trong danh sách *Choose harness* và không dùng Managed AI Connection — xem 6.4.)
+
+### 6.4 Google Antigravity Subscription runtime (thay cho `Agy CLI`)
+
+`Agy CLI` (`agy_local`) đã bị ẩn khỏi mọi danh sách *Choose harness*; agent cũ vẫn chạy bình thường. Harness mới là **Google Antigravity** (`antigravity_runtime`), cần runtime `agy_acp_server.par` v1.5.2 (`1.5.2-paperclip.2`) đã được pin và patch sẵn.
+
+**Bước 1 — Cài đặt runtime** (idempotent, chạy lại an toàn; lỗi sẽ thoát mã khác 0):
+
+- Máy Mac local (cùng user chạy Paperclip):
+  ```bash
+  cd <repo>
+  docker/scripts/setup-antigravity-runtime.sh --local
+  ```
+- VPS `humyla.com` (cài vào volume `paperclip-data`, đường dẫn `/paperclip/.paperclip/runtimes/antigravity/...`, nên không mất khi build lại image và không làm phình image trên CPX22 4 GB RAM / 80 GB đĩa):
+  ```bash
+  cd ~/paperclip
+  docker/scripts/setup-antigravity-runtime.sh
+  ```
+  Kết quả cần thấy: `Verified Google Antigravity 1.5.2 (...), 1.5.2-paperclip.2` và `OK: Google Antigravity runtime is installed and verified.`
+
+**Bước 2 — Đăng nhập Google Subscription trên `https://humyla.com`:** mở sẵn trình duyệt trên Mac với đúng tài khoản Google → vào cấu hình agent / AI Connections → chọn **Google** → **Subscription** → **Connect**. Trình duyệt mở trang đăng nhập Google; sau khi Allow, trình duyệt chuyển về `http://127.0.0.1:...` (trang sẽ báo không kết nối được — bình thường). **Copy toàn bộ URL redirect `http://127.0.0.1:...` đó và dán lại vào ô trên giao diện humyla.com**, rồi xác nhận. Nếu báo `runtime_unavailable` nghĩa là Bước 1 chưa chạy/chưa thành công.
+
+**Bước 3 — Chuyển agent `agy_local` hiện tại sang Google Antigravity:** với từng agent (CEO, Advisor, Finance Guide, QA, Family Coach, PM) → *Configuration* → ô **Harness** đang hiển thị `Agy CLI` → chọn **Google Antigravity** (hoặc **Claude Code**), chọn model, rồi Save. Lưu ý:
+- Chế độ chạy là `per_turn` (mỗi lượt khởi động một phiên mới).
+- Agent chạy trong môi trường host của Paperclip (không phải sandbox riêng) — cần bước 1 được cài ở đúng user chạy Paperclip.
 
 ---
 

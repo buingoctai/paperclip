@@ -98,3 +98,10 @@ describe("configured Cloud harness choices", () => {
     }
   });
 });
+
+describe("legacy Agy CLI harness", () => {
+  it("is never offered for new agents, even when unrestricted", () => {
+    expect(isNewAgentAdapterAllowed("agy_local", { cloud: false, nativeRunnerEnabled: true })).toBe(false);
+    expect(isNewAgentAdapterAllowed("claude_local", { cloud: false, nativeRunnerEnabled: true })).toBe(true);
+  });
+});
