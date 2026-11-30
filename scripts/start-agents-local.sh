@@ -115,7 +115,6 @@ for a in agents:
 # Map an adapter type to the interactive CLI binary (default: claude).
 cli_for_adapter() {
   case "$1" in
-    agy_local)    echo "agy" ;;
     claude_local) echo "claude" ;;
     codex_local)  echo "codex" ;;
     gemini_local) echo "gemini" ;;

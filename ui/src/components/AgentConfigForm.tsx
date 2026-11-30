@@ -44,7 +44,6 @@ import {
   DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX,
   DEFAULT_CODEX_LOCAL_MODEL,
 } from "@paperclipai/adapter-codex-local";
-import { AGY_SUPPORTED_EFFORTS, DEFAULT_AGY_LOCAL_MODEL } from "@paperclipai/adapter-agy-local";
 import { DEFAULT_CLAUDE_LOCAL_MODEL } from "@paperclipai/adapter-claude-local";
 import { DEFAULT_CURSOR_LOCAL_MODEL } from "@paperclipai/adapter-cursor-local";
 import { DEFAULT_GEMINI_LOCAL_MODEL } from "@paperclipai/adapter-gemini-local";
@@ -341,14 +340,6 @@ const kimiThinkingEffortOptions = [
   { id: "low", label: "Low" },
   { id: "high", label: "High" },
   { id: "max", label: "Max" },
-] as const;
-
-const agyThinkingEffortOptions = [
-  { id: "", label: "Auto" },
-  ...AGY_SUPPORTED_EFFORTS.map((id) => ({
-    id,
-    label: id === "xhigh" ? "X-High" : id[0].toUpperCase() + id.slice(1),
-  })),
 ] as const;
 
 const MAX_TURN_CONTINUATION_DEFAULT_MAX_ATTEMPTS = 2;
@@ -1655,8 +1646,6 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
           ? openCodeThinkingEffortOptions
           : adapterType === "kimi_local"
             ? kimiThinkingEffortOptions
-            : adapterType === "agy_local"
-              ? agyThinkingEffortOptions
             : adapterType === "pi_local"
               ? [{ id: "", label: "Auto" }, ...["off", "minimal", "low", "medium", "high", "xhigh"].map(id => ({ id, label: id }))]
               : harnessType === "claude_local" || harnessType === "grok_local"
@@ -2116,9 +2105,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                         DEFAULT_CODEX_LOCAL_BYPASS_APPROVALS_AND_SANDBOX;
                     } else if (t === "gemini_local") {
                       nextValues.model = DEFAULT_GEMINI_LOCAL_MODEL;
-                    } else if (t === "agy_local") {
-                      nextValues.model = DEFAULT_AGY_LOCAL_MODEL;
-                    } else if (t === "kimi_local") {
+                                        } else if (t === "kimi_local") {
                       nextValues.model = DEFAULT_KIMI_LOCAL_MODEL;
                     } else if (t === "cursor") {
                       nextValues.model = DEFAULT_CURSOR_LOCAL_MODEL;
@@ -2148,9 +2135,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                       runner: ["codex_local", "claude_local", "opencode_local", "pi_local"].includes(t) ? "auto" : undefined,
                       adapterConfig: {
                         model:
-                          t === "agy_local"
-                            ? DEFAULT_AGY_LOCAL_MODEL
-                            : t === "gemini_local"
+                          t === "gemini_local"
                             ? DEFAULT_GEMINI_LOCAL_MODEL
                             : t === "kimi_local"
                               ? DEFAULT_KIMI_LOCAL_MODEL
@@ -2427,7 +2412,6 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                     className={inputClass}
                     placeholder={
                       ({
-                        agy_local: "agy",
                         claude_local: "claude",
                         codex_local: "codex",
                         gemini_local: "gemini",
@@ -4385,7 +4369,7 @@ export function AdapterTypeDropdown({
       ...(copilotQualified ? [{ value: "copilot_runtime", label: adapterLabels.copilot_runtime ?? getAdapterLabel("copilot_runtime"), experimental: false, comingSoon: false }] : []),
       ...(openAiDotEnabled ? [{ value: "openai_dot", label: "OpenAI Dot", experimental: true, comingSoon: false }] : []),
       ...(museEnabled ? [{ value: "muse", label: "Muse — Personal agent", experimental: true, comingSoon: false }] : []),
-    ].filter(item => (!cloud || harnessPolicy.isCloudHarnessAllowed(item.value)) && !item.comingSoon && item.value !== "agy_local" && (item.value !== "paperclip_runner" || nativeRunnerEnabled) && !disabledTypes.has(item.value))
+    ].filter(item => (!cloud || harnessPolicy.isCloudHarnessAllowed(item.value)) && !item.comingSoon && (item.value !== "paperclip_runner" || nativeRunnerEnabled) && !disabledTypes.has(item.value))
       .sort((a, b) => Number(a.value === "paperclip_runner") - Number(b.value === "paperclip_runner")),
     [cloud, harnessPolicy, disabledTypes, openAiDotEnabled, nativeRunnerEnabled, museEnabled, antigravityQualified, copilotQualified]);
   return <SelectPopover aria-label="Harness" value={value} onValueChange={onChange}

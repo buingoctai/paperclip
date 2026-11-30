@@ -66,7 +66,6 @@ COPY packages/adapters/claude-local/package.json packages/adapters/claude-local/
 COPY packages/adapters/codex-local/package.json packages/adapters/codex-local/
 COPY packages/adapters/cursor-cloud/package.json packages/adapters/cursor-cloud/
 COPY packages/adapters/cursor-local/package.json packages/adapters/cursor-local/
-COPY packages/adapters/agy-local/package.json packages/adapters/agy-local/
 COPY packages/adapters/gemini-local/package.json packages/adapters/gemini-local/
 COPY packages/adapters/grok-local/package.json packages/adapters/grok-local/
 COPY packages/adapters/kimi-local/package.json packages/adapters/kimi-local/
@@ -379,7 +378,7 @@ ARG CLI_TOOLS_CACHE_EPOCH=""
 WORKDIR /app
 # Tool and OS layer BEFORE the app copy: it references nothing from /app, and
 # the app copy changes on every commit — ordered the other way around, this
-# (the single most expensive layer: Claude + AGY CLI toolchains + apt, per arch)
+# (the single most expensive layer: Claude CLI toolchain + apt, per arch)
 # can never hit the layer cache and rebuilds on every build.
 RUN echo "cli-tools-epoch: ${CLI_TOOLS_CACHE_EPOCH}" \
   && npm install --global --omit=dev @anthropic-ai/claude-code@latest \
@@ -392,10 +391,7 @@ RUN echo "cli-tools-epoch: ${CLI_TOOLS_CACHE_EPOCH}" \
     libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
     libfontconfig1 libfreetype6 fonts-liberation fonts-noto-color-emoji fonts-freefont-ttf \
   && rm -rf /var/lib/apt/lists/* \
-  && curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin \
-  && chmod 755 /usr/local/bin/agy \
   && gosu node claude --version \
-  && gosu node agy --version \
   && mkdir -p /paperclip \
   && chown node:node /paperclip
 

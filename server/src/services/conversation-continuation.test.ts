@@ -84,7 +84,6 @@ describePostgres("execution identity query contracts", () => {
 
   it("treats hermes_gateway as a conversation adapter and lets Retry and board comments clear timed-out or cancelled holds", async () => {
     expect(isConversationAdapter("hermes_gateway")).toBe(true);
-    expect(isConversationAdapter("agy_local")).toBe(true);
 
     const f = await fixture();
     await db.update(agents).set({ adapterType: "hermes_gateway" }).where(eq(agents.id, f.agentId));
