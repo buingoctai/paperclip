@@ -38,6 +38,9 @@ services:
       BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set}"
       PAPERCLIP_TOOL_ACTION_SIGNING_SECRET: "${PAPERCLIP_TOOL_ACTION_SIGNING_SECRET:?PAPERCLIP_TOOL_ACTION_SIGNING_SECRET must be set}"
       PAPERCLIP_AUTH_DISABLE_SIGN_UP: "${PAPERCLIP_AUTH_DISABLE_SIGN_UP:-false}"
+      # Set to any non-empty value (e.g. "docker-server") to enable web "Subscription" login
+      # (Claude / Antigravity) on this public deployment. See doc/CLOUD-VPS-SETUP-HUMYLA.md.
+      PAPERCLIP_TRUSTED_MCP_RUNTIME_HOST: "${PAPERCLIP_TRUSTED_MCP_RUNTIME_HOST:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"

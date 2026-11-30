@@ -33,3 +33,14 @@ describe("Antigravity native runtime identity and credentials", () => {
     } })).toBe(false);
   });
 });
+
+describe("agy_local managed connection", () => {
+  it("shares the Google connection with the Antigravity harness", async () => {
+    const { isAiConnectionCompatible, aiRoutingHarness } = await import("./index.js");
+    expect(aiRoutingHarness("agy_local")).toBe("antigravity_runtime");
+    for (const method of ["subscription", "api_key"] as const) {
+      expect(isAiConnectionCompatible({ provider: "google", method } as never, "agy_local")).toBe(true);
+    }
+    expect(isAiConnectionCompatible({ provider: "anthropic", method: "subscription" } as never, "agy_local")).toBe(false);
+  });
+});
