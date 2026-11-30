@@ -97,8 +97,8 @@ export const AI_CONNECTION_CAPABILITIES: Record<
     methods: { api_key: { adapters: ["copilot_runtime"], envKey: "COPILOT_GITHUB_TOKEN" } },
   },
   google: { name: "Google", methods: {
-    api_key: { adapters: ["gemini_local", "pi_local", "antigravity_runtime", "agy_local"], envKey: "GEMINI_API_KEY" },
-    subscription: { adapters: ["antigravity_runtime", "agy_local"], envKey: "GEMINI_HOME" },
+    api_key: { adapters: ["gemini_local", "pi_local", "antigravity_runtime"], envKey: "GEMINI_API_KEY" },
+    subscription: { adapters: ["antigravity_runtime"], envKey: "GEMINI_HOME" },
   } },
   anthropic: {
     name: "Claude",

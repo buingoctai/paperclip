@@ -15,6 +15,8 @@ export function isNewAgentAdapterAllowed(
   }: { cloud: boolean; harnessPolicy?: CloudHarnessPolicy; nativeRunnerEnabled: boolean; openAiDotEnabled?: boolean; museEnabled?: boolean; runnerProvider?: string;
     candidateHarnesses?: readonly { agent: "antigravity"; model: string }[] },
 ) {
+  // Legacy harness: existing agents keep running, but it is no longer offered for new setups.
+  if (type === "agy_local") return false;
   if (cloud && !(type === "paperclip_runner"
     ? harnessPolicy.isCloudRunnerProviderAllowed(runnerProvider ?? "codex")
     : harnessPolicy.isCloudHarnessAllowed(type))) return false;

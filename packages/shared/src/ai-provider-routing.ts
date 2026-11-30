@@ -80,8 +80,6 @@ export function aiRoutingHarness(
   provider?: unknown,
   acpxAgent?: unknown,
 ): string {
-  // The Agy CLI adapter shares the Google/Antigravity managed connection.
-  if (adapter === "agy_local") return "antigravity_runtime";
   if (adapter !== "paperclip_runner") return adapter;
   if (provider === "acpx" && acpxAgent === "copilot") return "copilot_runtime";
   if (provider === "acpx" && acpxAgent === "antigravity") return "antigravity_runtime";
