@@ -794,3 +794,35 @@ describe("parseSetupTokenCredential", () => {
     expect(fixture).toContain(SETUP_TOKEN_PREFIX);
   });
 });
+
+describe("parseSetupTokenPrompt compact sign-in URL (claude 2.1.332+)", () => {
+  const TOKEN = "IshGctZSiqaFRS4CP9ISeJFUdve6mnFAn6HhxaRbWO7g";
+  const compact = (q: string, host = "https://claude.ai/oauth/authorize") => `${host}?${q}`;
+  const osc = (url: string) => `\x1b]8;id=1tsfe37;${url}\x07${url}\x1b]8;;\x07`;
+  const output = (url: string) =>
+    `│ Browser didn't open? Use the URL below to sign in (c to copy)\n\n${osc(url)}\n\nPaste code here if prompted\n╭──────╮\n│ >    │\n╰──────╯\n`;
+
+  it("extracts an OSC 8 compact URL", () => {
+    const url = compact(TOKEN);
+    expect(parseSetupTokenPrompt(output(url))).toEqual({ url, prompt: SETUP_TOKEN_PROMPT });
+  });
+
+  it("accepts a valid extra scope parameter", () => {
+    const url = compact(`${TOKEN}&scope=user%3Ainference`);
+    expect(parseSetupTokenPrompt(output(url))?.url).toBe(url);
+  });
+
+  it.each([
+    ["short token", compact("A".repeat(43))],
+    ["long token", compact("A".repeat(57))],
+    ["wrong host path", compact(TOKEN, "https://claude.com/cai/oauth/authorize")],
+    ["api key in token", compact(`sk-ant-${"A".repeat(40)}`)],
+    ["empty extra", compact(`${TOKEN}&`)],
+    ["invalid extra", compact(`${TOKEN}&novalue`)],
+    ["duplicate extra", compact(`${TOKEN}&a=1&a=2`)],
+    ["api key in extra", compact(`${TOKEN}&a=sk-ant-xyz`)],
+    ["too many extras", compact(`${TOKEN}&a=1&b=1&c=1&d=1&e=1`)],
+  ])("rejects %s", (_name, url) => {
+    expect(parseSetupTokenPrompt(output(url))).toBeNull();
+  });
+});

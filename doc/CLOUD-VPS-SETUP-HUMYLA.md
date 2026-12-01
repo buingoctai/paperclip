@@ -363,12 +363,24 @@ cd ~/paperclip/docker
 ls -lh /srv/backups
 ```
 
-Cài cron chạy mỗi ngày lúc **03:00 sáng (UTC)** và tự xoá bản backup cũ hơn **7 ngày**:
+Cài cron chạy mỗi ngày lúc **03:00 sáng (UTC)**. `backup.sh` tự giữ đúng số bản mới nhất theo `BACKUP_KEEP_COUNT` (mặc định **1**) và chỉ xoá bản cũ **sau khi** bản mới đã ghi & kiểm tra (`gzip -t`) thành công, nên cron không cần lệnh `find ... -mtime +7` nữa:
 
 ```bash
-(crontab -l 2>/dev/null | grep -v '/root/paperclip/docker/scripts/backup.sh'; echo '0 3 * * * PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /root/paperclip/docker/scripts/backup.sh /srv/backups >> /var/log/paperclip-backup.log 2>&1 && find /srv/backups -maxdepth 1 -type d -name "paperclip-*" -mtime +7 -exec rm -rf {} +') | crontab -
+(crontab -l 2>/dev/null | grep -v '/root/paperclip/docker/scripts/backup.sh'; echo '0 3 * * * PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /root/paperclip/docker/scripts/backup.sh /srv/backups >> /var/log/paperclip-backup.log 2>&1') | crontab -
 crontab -l
 ```
+
+Biến môi trường của `backup.sh`:
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `BACKUP_KEEP_COUNT` | `1` | Số thư mục `paperclip-*` mới nhất được giữ lại. `0` = không tự xoá. Giá trị không phải số nguyên không âm sẽ báo lỗi ngay. |
+| `BACKUP_INCLUDE_CACHES` | `0` | `1` = nén toàn bộ `/paperclip` (dùng cho dump khẩn cấp/forensic). Mặc định loại trừ runtime/cache tải lại được (`.paperclip/runtimes`, `.cache`, `.npm`, `.pnpm-store`, `instances/*/runtime`, `logs`, `data/run-logs`, `data/backups`, `file-sync/runs`, `node_modules`, `.claude/{debug,cache,todos,...}`). Vẫn giữ `secrets`, `config.json`, `data/storage`, `companies`, `skills`, `.claude/.credentials.json`. |
+
+Sau khi restore, runtime bị loại trừ (ví dụ Antigravity) có thể cài lại bằng `./scripts/setup-antigravity-runtime.sh`.
+
+> [!NOTE]
+> **`CLAUDE_CODE_FULL_SIGN_IN_LINK`** (mặc định `1` trong `docker-compose.prod.yml`): Claude Code `2.1.332+` mặc định in URL đăng nhập rút gọn (`https://claude.ai/oauth/authorize?<token>`). Biến này yêu cầu CLI in URL OAuth đầy đủ; parser của Paperclip cũng đã hỗ trợ cả dạng rút gọn. Container VPS hiện có chỉ cần `docker compose up -d` để nhận biến.
 
 > [!CAUTION]
 > Thư mục `/srv/backups/paperclip-<timestamp>/` gồm `db.sql.gz` và `paperclip-data.tar.gz` (chứa **secrets master key** và session đăng nhập `claude`). Luôn giữ kín thư mục này (quyền file `chmod 600`).

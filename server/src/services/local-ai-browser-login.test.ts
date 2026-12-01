@@ -212,6 +212,22 @@ describe.skipIf(process.platform === "win32")("local browser subscription login"
     expect((await stat(path.join(home, ".credentials.json"))).mode & 0o777).toBe(0o600);
   });
 
+  it("requests the full Claude sign-in link and accepts the compact URL form", async () => {
+    const url = "https://claude.ai/oauth/authorize?IshGctZSiqaFRS4CP9ISeJFUdve6mnFAn6HhxaRbWO7g";
+    const home = await fakeCli("claude", [
+      '[ "$CLAUDE_CODE_FULL_SIGN_IN_LINK" = "1" ] || exit 21',
+      'printf "Browser didn\x27t open? Use the URL below to sign in (c to copy)\n"',
+      `printf '%s\\n' '${url}'`,
+      'printf "Paste code here if prompted >\n"',
+      'exec sleep 60',
+    ].join("\n"));
+    vi.stubEnv("CLAUDE_CODE_FULL_SIGN_IN_LINK", "0");
+    const login = startLocalBrowserLogin("anthropic", home);
+    try {
+      await vi.waitFor(() => expect(login.authorizationUrl).toBe(url), { timeout: 5000 });
+    } finally { login.abort(); }
+  });
+
   it("reports a rejected Claude code while the CLI waits for a terminal retry", async () => {
     const url = "https://claude.com/cai/oauth/authorize?client_id=cid&code=abcdefgh&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback&response_type=code&scope=user&state=0123456789abcdef";
     const home = await fakeCli("claude", [

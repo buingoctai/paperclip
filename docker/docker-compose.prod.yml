@@ -46,6 +46,8 @@ services:
       # installed under /paperclip/.paperclip/runtimes/... are used directly unless
       # an operator explicitly configures a remote provider pack path.
       PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH: "${PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH:-}"
+      # Claude Code 2.1.332+ emits a compact sign-in URL unless this is set.
+      CLAUDE_CODE_FULL_SIGN_IN_LINK: "${CLAUDE_CODE_FULL_SIGN_IN_LINK:-1}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"

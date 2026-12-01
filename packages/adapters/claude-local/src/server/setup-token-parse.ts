@@ -328,6 +328,43 @@ function hasValidQuery(parsed: URL): boolean {
   return true;
 }
 
+// Claude Code 2.1.332+ emits `https://claude.ai/oauth/authorize?<compactToken>`
+// where the token is a base64url blob (client id + scope bitmask + PKCE challenge).
+const COMPACT_AUTH_URL = "https://claude.ai/oauth/authorize";
+const COMPACT_TOKEN_RE = /^[A-Za-z0-9_-]{44,56}$/;
+
+function safeDecode(value: string): string | null {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, " "));
+  } catch {
+    return null;
+  }
+}
+
+/** Validates the raw query of a compact URL: `<token>[&key=value...]`. */
+function hasValidCompactQuery(rawQuery: string): boolean {
+  const segments = rawQuery.split("&");
+  const token = segments[0];
+  if (!COMPACT_TOKEN_RE.test(token) || API_KEY_RE.test(token)) return false;
+  const extras = segments.slice(1);
+  if (extras.length > MAX_ADDED_KEYS) return false;
+  const seen = new Set<string>();
+  for (const segment of extras) {
+    if (segment.length === 0) return false;
+    const eq = segment.indexOf("=");
+    if (eq <= 0) return false;
+    const key = safeDecode(segment.slice(0, eq));
+    const value = safeDecode(segment.slice(eq + 1));
+    if (key === null || value === null) return false;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    if (!ADDED_KEY_NAME_RE.test(key) || !ADDED_VALUE_RE.test(value)) return false;
+    if (API_KEY_RE.test(key) || API_KEY_RE.test(value)) return false;
+    if (key === "scope" && !isValidScope(value)) return false;
+  }
+  return true;
+}
+
 /**
  * Returns `candidate` when it is a valid authorization URL, or null. The final
  * validator applies to every candidate, from an OSC 8 URI or from a plain-text
@@ -351,6 +388,14 @@ function validateAuthUrl(candidate: string): string | null {
   if (parsed.port !== "" || parsed.hash !== "") return null;
   const pair = `${parsed.origin}${parsed.pathname}`;
   if (!SETUP_TOKEN_AUTH_URLS.includes(pair as (typeof SETUP_TOKEN_AUTH_URLS)[number])) return null;
+  const rawQuery = parsed.search.slice(1);
+  const firstSegment = rawQuery.split("&")[0] ?? "";
+  if (!firstSegment.includes("=")) {
+    // Claude Code 2.1.332+ compact sign-in URL: a bare token, only on claude.ai.
+    if (pair !== COMPACT_AUTH_URL) return null;
+    if (!hasValidCompactQuery(rawQuery)) return null;
+    return candidate;
+  }
   if (!hasValidQuery(parsed)) return null;
   return candidate;
 }

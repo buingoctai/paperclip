@@ -14,3 +14,4 @@ gunzip -c "$SRC/db.sql.gz" | "${COMPOSE[@]}" exec -T db psql -U "$U" -d "$D" -v 
 # restore data volume via a one-off container
 "${COMPOSE[@]}" run --rm --no-deps -T -u root --entrypoint sh server -c 'find /paperclip -mindepth 1 -delete && tar -C /paperclip -xzf - && chown -R node:node /paperclip' < "$SRC/paperclip-data.tar.gz"
 "${COMPOSE[@]}" up -d
+echo "restore complete. NOTE: backup.sh excludes re-downloadable runtimes/caches (e.g. Antigravity runtime); re-provision with ./scripts/setup-antigravity-runtime.sh if needed."
