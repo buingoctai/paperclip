@@ -41,6 +41,11 @@ services:
       # Set to any non-empty value (e.g. "docker-server") to enable web "Subscription" login
       # (Claude / Antigravity) on this public deployment. See doc/CLOUD-VPS-SETUP-HUMYLA.md.
       PAPERCLIP_TRUSTED_MCP_RUNTIME_HOST: "${PAPERCLIP_TRUSTED_MCP_RUNTIME_HOST:-}"
+      # Self-hosted Compose builds skip the 2.5 GB remote provider pack, leaving
+      # /opt/paperclip-runner/provider-pack empty. Default to empty so runtimes
+      # installed under /paperclip/.paperclip/runtimes/... are used directly unless
+      # an operator explicitly configures a remote provider pack path.
+      PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH: "${PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"

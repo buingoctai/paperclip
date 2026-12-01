@@ -322,6 +322,7 @@ Adapter `Agy CLI` (`agy_local`) đã bị gỡ hoàn toàn. Harness Google là *
 **Lưu ý:**
 - Chế độ chạy là `per_turn` (mỗi lượt khởi động một phiên mới).
 - Agent chạy trong môi trường host của Paperclip (không phải sandbox riêng) — cần bước 1 được cài ở đúng user chạy Paperclip.
+- Bản Docker self-hosted không build remote provider pack (~2.5 GB), nên `docker/docker-compose.prod.yml` mặc định để trống `PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH` và `paperclip-runner` tự động fallback sang `/paperclip/.paperclip/runtimes/antigravity/...` ngay cả khi `/opt/paperclip-runner/provider-pack` tồn tại nhưng rỗng. Nếu trước đó từng tạo file tạm `~/paperclip/docker/docker-compose.antigravity-fix.yml`, bạn có thể xoá (`rm -f ~/paperclip/docker/docker-compose.antigravity-fix.yml`) sau khi `git pull origin customize/paperclip` và rebuild.
 
 ---
 

@@ -27,6 +27,17 @@ function realDirectoryExists(path: string, message: string): boolean {
   }
 }
 
+function realFileExists(path: string, message: string): boolean {
+  try {
+    const stat = lstatSync(path);
+    if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(message);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return false;
+  }
+}
+
 const ANTIGRAVITY_PROVIDER_PACK_ENV = "PAPERCLIP_RUNNER_REMOTE_PROVIDER_PACK_PATH";
 
 export function antigravityProviderPackRoot(environment: NodeJS.ProcessEnv = process.env): string | undefined {
@@ -39,6 +50,7 @@ export function antigravityProviderPackRoot(environment: NodeJS.ProcessEnv = pro
 
 function providerPackDistribution(pack: string, key: string): string | undefined {
   if (!realDirectoryExists(pack, "Antigravity provider pack must be a real directory")) return undefined;
+  if (!realFileExists(join(pack, "package.json"), "Antigravity provider pack manifest must be a real file")) return undefined;
   const directory = join(resolveRunnerProviderAssetsRoot(import.meta.url, "antigravity", { providerPackageRoot: pack }), key);
   return realDirectoryExists(directory, "Antigravity provider pack runtime must be a real directory") ? directory : undefined;
 }

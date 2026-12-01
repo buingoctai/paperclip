@@ -65,6 +65,53 @@ describe("Antigravity runtime resolution", () => {
     expect(antigravityNativeDistributionSpec("linux", "x64").distributionRoot).toBe(cache);
   });
 
+  it("falls back to the account runtime cache when the configured provider pack directory is empty or absent", async () => {
+    const { root } = await layout();
+    const emptyPack = join(root, "empty-provider-pack");
+    await mkdir(emptyPack);
+    const cache = antigravityRuntimeCachePath(ANTIGRAVITY_DISTRIBUTION_PINS["linux-x64"].closureSha256, "linux", "x64", userInfo().homedir);
+
+    vi.stubEnv(PACK_ENV, emptyPack);
+    const spec = antigravityNativeDistributionSpec("linux", "x64");
+    expect(spec.distributionRoot).toBe(cache);
+    expect(spec.manifestPath).toBe(join(cache, ".paperclip-antigravity-closure.json"));
+    expect(spec.expectedClosureSha256).toBe(ANTIGRAVITY_DISTRIBUTION_PINS["linux-x64"].closureSha256);
+
+    vi.stubEnv(PACK_ENV, join(root, "absent-provider-pack"));
+    expect(antigravityNativeDistributionSpec("linux", "x64").distributionRoot).toBe(cache);
+  });
+
+  it.runIf(pinned)("falls back to the account runtime cache for sign-in, model discovery, and verification when the provider pack directory is empty", async () => {
+    const { root } = await layout();
+    const emptyPack = join(root, "empty-provider-pack");
+    await mkdir(emptyPack);
+    vi.stubEnv(PACK_ENV, emptyPack);
+    const targetPin = ANTIGRAVITY_DISTRIBUTION_PINS[target as keyof typeof ANTIGRAVITY_DISTRIBUTION_PINS];
+    const cache = antigravityRuntimeCachePath(targetPin.closureSha256, process.platform, process.arch, userInfo().homedir);
+    const resolved: string[] = [];
+    setup.verify.mockImplementation(async (spec: { distributionRoot: string }) => { resolved.push(spec.distributionRoot); throw new Error("fixture closure absent"); });
+    const home = join(root, "home");
+    await mkdir(home, { mode: 0o700 });
+
+    const onFailure = vi.fn();
+    const login = startAntigravityBrowserLogin(home, { onFailure });
+    await vi.waitFor(() => expect(login.outcome).toBe("failure"), { timeout: 5_000 });
+    expect(onFailure).toHaveBeenCalledExactlyOnceWith("runtime_unavailable");
+    await expect(discoverAntigravityModels(home)).rejects.toBeInstanceOf(AntigravityRuntimeUnavailableError);
+    await expect(verifyAntigravityInstallation({ ...QUALIFIED_ACPX_PROFILES.antigravity, qualificationModel: "fixture-model", reportedModelId: "fixture-model" }))
+      .rejects.toThrow("fixture closure absent");
+    expect(resolved).toEqual([cache, cache, cache]);
+
+    const openCommand = vi.fn();
+    setup.verify.mockImplementationOnce(async (spec: { distributionRoot: string }) => {
+      resolved.push(spec.distributionRoot);
+      return { openCommand };
+    });
+    const verified = await verifyAntigravityInstallation({ ...QUALIFIED_ACPX_PROFILES.antigravity, qualificationModel: "fixture-model", reportedModelId: "fixture-model" });
+    expect(verified).toEqual({ openCommand, commandDigest: QUALIFIED_ACPX_PROFILES.antigravity.commandDigest });
+    expect(resolved).toEqual([cache, cache, cache, cache]);
+  });
+
   it("refuses a provider pack runtime reached through a link or a relative root", async () => {
     const { root, pack } = await layout();
     await mkdir(join(root, "elsewhere", "linux-x64"), { recursive: true });
@@ -76,6 +123,35 @@ describe("Antigravity runtime resolution", () => {
     expect(() => antigravityProviderPackRoot({ [PACK_ENV]: "/opt/paperclip-runner/../etc" })).toThrow(/normalized absolute path/);
     expect(antigravityProviderPackRoot({ [PACK_ENV]: " /opt/paperclip-runner/provider-pack/ " })).toBe("/opt/paperclip-runner/provider-pack");
     expect(antigravityProviderPackRoot({})).toBeUndefined();
+  });
+
+  it("refuses a symlinked provider pack directory or a symlinked or non-file provider pack manifest", async () => {
+    const { root } = await layout();
+    const realDir = join(root, "real-pack");
+    await mkdir(realDir);
+    const linkedPack = join(root, "linked-pack");
+    await symlink(realDir, linkedPack);
+    vi.stubEnv(PACK_ENV, linkedPack);
+    expect(() => antigravityNativeDistributionSpec("linux", "x64")).toThrow(/must be a real directory/);
+
+    const externalManifest = join(root, "external-package.json");
+    await writeFile(externalManifest, JSON.stringify({ name: "@paperclipai/paperclip-runner" }));
+    const linkedManifestPack = join(root, "linked-manifest-pack");
+    await mkdir(linkedManifestPack);
+    await symlink(externalManifest, join(linkedManifestPack, "package.json"));
+    vi.stubEnv(PACK_ENV, linkedManifestPack);
+    expect(() => antigravityNativeDistributionSpec("linux", "x64")).toThrow(/must be a real file/);
+
+    const danglingManifestPack = join(root, "dangling-manifest-pack");
+    await mkdir(danglingManifestPack);
+    await symlink(join(root, "missing-package.json"), join(danglingManifestPack, "package.json"));
+    vi.stubEnv(PACK_ENV, danglingManifestPack);
+    expect(() => antigravityNativeDistributionSpec("linux", "x64")).toThrow(/must be a real file/);
+
+    const dirManifestPack = join(root, "dir-manifest-pack");
+    await mkdir(join(dirManifestPack, "package.json"), { recursive: true });
+    vi.stubEnv(PACK_ENV, dirManifestPack);
+    expect(() => antigravityNativeDistributionSpec("linux", "x64")).toThrow(/must be a real file/);
   });
 
   it.runIf(pinned)("binds sign-in, model discovery and installation verification to the same provider pack", async () => {
