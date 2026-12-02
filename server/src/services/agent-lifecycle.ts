@@ -112,6 +112,11 @@ export function requestAgentHireInTransaction(tx: Db, publications: ActivityPubl
   return lifecycle.requestAgentHireInTransaction(tx, createAgentLifecycleEffects(), publications, ...args);
 }
 
+export function updateAgentConfigurationInTransaction(tx: Db, publications: ActivityPublication[],
+  id: string, data: Parameters<typeof lifecycle.updateAgentConfigurationInTransaction>[4]) {
+  return lifecycle.updateAgentConfigurationInTransaction(tx, createAgentLifecycleEffects(), publications, id, data);
+}
+
 function trackedDriver(driver: lifecycle.LifecycleDriver): lifecycle.LifecycleDriver {
   return { ...driver, runHost: agent => trackIdleWork(driver.runHost(agent)),
     runPlugin: (agent, pluginId) => trackIdleWork(driver.runPlugin(agent, pluginId)) };

@@ -48,6 +48,8 @@ import { quotaCredentialRecovery, quotaCredentialHash } from "./quota-credential
 import { prepareAntigravityCredentialRecovery } from "./native-runtime/antigravity-runner-credentials.js";
 import { logger } from "../middleware/logger.js";
 import { logActivity } from "./activity-log.js";
+import { withAccountingTransaction } from "./accounting-transaction.js";
+import { updateAgentConfigurationInTransaction } from "./agent-lifecycle.js";
 import { secretService } from "./secrets.js";
 import { probeAiConnectionUsage } from "./ai-connection-usage.js";
 import { probeAiAccountIdentity } from "./ai-account-identity.js";
@@ -1388,14 +1390,12 @@ export function aiConnectionService(db: Db) {
 
     const updatedAgentIds: string[] = [];
     if (toUpdate.length > 0) {
-      await db.transaction(async (tx) => {
-        const now = new Date();
+      await withAccountingTransaction(db, companyId, async (tx, publications) => {
         for (const agent of toUpdate) {
           const runtimeConfig = (agent.runtimeConfig && typeof agent.runtimeConfig === "object" ? agent.runtimeConfig : {}) as Record<string, unknown>;
-          await tx.update(agents).set({
+          await updateAgentConfigurationInTransaction(tx, publications, agent.id, {
             runtimeConfig: { ...runtimeConfig, aiConnection: binding },
-            updatedAt: now,
-          }).where(and(eq(agents.id, agent.id), eq(agents.companyId, companyId)));
+          });
           updatedAgentIds.push(agent.id);
         }
         await logActivity(tx as unknown as Db, {

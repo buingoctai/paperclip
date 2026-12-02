@@ -2716,8 +2716,13 @@ function StandardConnectionSetupFlow({
           : { allAgents: true, mode } as const;
         try {
           await aiConnectionsApi.bindAgents(selectedCompanyId, result.connectionId, bindPayload);
-        } catch {
-          // Binding can also be completed on the connection permissions view.
+        } catch (error) {
+          // Non-blocking: binding can also be completed on the connection permissions view.
+          pushToast({
+            title: "Connected, but couldn’t bind agents",
+            body: `${describeError(error).body} You can bind agents from the connection permissions view.`,
+            tone: "warn",
+          });
         }
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ["ai-connections", selectedCompanyId] }),

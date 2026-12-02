@@ -78,7 +78,7 @@ vi.mock("@/hooks/useCloudHarnessPolicy", () => ({
 vi.mock("@/hooks/useAgentAppearanceDraft", () => ({
   useAgentAppearanceDraft: () => ({
     icon: "bot",
-    color: "#336699",
+    color: "var(--primary)",
     name: "Antigravity Agent",
     reset: vi.fn(),
   }),
