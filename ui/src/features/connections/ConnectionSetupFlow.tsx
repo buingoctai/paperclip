@@ -26,6 +26,8 @@ import { findAggregatorApp } from "@paperclipai/shared/aggregator-app-catalog";
 import { useMemoryConnectorsEnabled } from "@/hooks/useMemoryConnectorsEnabled";
 import { useConnectorAvailability } from "@/hooks/useConnectorAvailability";
 import { AiConnectionCredentialStep } from "@/components/ai-connections/AiConnectionCredentialStep";
+import { AiConnectionBindOptIn } from "@/components/ai-connections/AiConnectionBindOptIn";
+import { aiConnectionsApi } from "@/api/ai-connections";
 import { ConnectionChoiceList } from "./ConnectionChoiceList";
 import { GenericMcpConnectStep } from "./GenericMcpConnectStep";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
@@ -686,6 +688,7 @@ function StandardConnectionSetupFlow({
   const [workspaceConsent, setWorkspaceConsent] = useState<(() => void) | null>(null);
   const [workspaceConnection, setWorkspaceConnection] = useState<ToolConnection | undefined>();
   const [workspaceDraft, setWorkspaceDraft] = useState<GoogleWorkspaceServiceSelection | undefined>();
+  const [bindCompatibleAiAgents, setBindCompatibleAiAgents] = useState(false);
   const queryClient = useQueryClient();
   const routeNavigate = useNavigate();
   const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
@@ -1357,6 +1360,11 @@ function StandardConnectionSetupFlow({
       : null,
     [connectionsQuery.data, reconnectConnectionId],
   );
+  const aiAgentsQuery = useQuery({
+    queryKey: ["agents", selectedCompanyId, "ai-setup-bind"],
+    queryFn: () => agentsApi.list(selectedCompanyId!),
+    enabled: Boolean(selectedCompanyId && !requestedAgentId && !reconnectConnection && entry?.methods.some((m) => m.ai)),
+  });
   const seededReconnectEndpoint = useRef<string | null>(null);
   useEffect(() => {
     // Task choices contain selection metadata only. Load the endpoint through
@@ -2681,15 +2689,45 @@ function StandardConnectionSetupFlow({
     testing: connectMutation.isPending, connect: connectApp,
     accessLevel: configValues.accessLevel === "full" || configValues.accessLevel === "read_only" ? configValues.accessLevel : undefined,
   });
+  const aiBindOptIn = aiMethod && !reconnectConnection && !requestedAgentId ? (
+    <div className="mt-3">
+      <AiConnectionBindOptIn
+        agents={aiAgentsQuery.data ?? []}
+        requirements={aiMethod}
+        ownership={effectiveGrantKind === "organization" ? "shared" : "personal"}
+        checked={bindCompatibleAiAgents}
+        onCheckedChange={setBindCompatibleAiAgents}
+      />
+    </div>
+  ) : null;
   const credentialStep = awsRoleStep ?? (entry ? renderCredentialStep?.({ app: entry, name: galleryName || entry.name, grantKind: effectiveGrantKind, agentIds: [...installAgentIds], allAgents: installChoice === "all", onBack: () => backToGallery() }) ?? (aiMethod && selectedCompanyId ? <><AiConnectionCredentialStep
-    defaults={reconnectConnection ? undefined : connectionDefaults}
+    defaults={reconnectConnection ? undefined : <>{connectionDefaults}{aiBindOptIn}</>}
     companyId={selectedCompanyId} provider={aiMethod.provider} fixedMethod={Boolean(aiConnection && aiConnection.mode !== "responsible_user")} initialMethod={reconnectConnection?.connectionPurpose === "ai" ? (reconnectConnection.config?.ai as { method: "subscription" | "api_key" }).method : aiMethod.method}
     connectionId={reconnectConnection?.connectionPurpose === "ai" ? reconnectConnection.id : undefined}
     name={reconnectConnection?.connectionPurpose === "ai" ? reconnectConnection.name : galleryName || `My ${entry.name} ${aiMethod.method === "subscription" ? "subscription" : "API"}`}
     ownership={(reconnectConnection?.connectionPurpose === "ai" ? reconnectConnection.credentialPolicy === "shared" : effectiveGrantKind === "organization") ? "shared" : "personal"}
     agentIds={[...installAgentIds]} allAgents={installChoice === "all"}
     onCancel={() => onCancel ? onCancel() : navigate("/apps")}
-    onComplete={result => { onComplete?.({ connectionId: result.connectionId }); if (!onComplete) navigate(`/apps/${result.connectionId}/permissions`); }}
+    onComplete={async (result) => {
+      if (!reconnectConnection && !requestedAgentId && bindCompatibleAiAgents) {
+        const mode = effectiveGrantKind === "organization" ? "shared" : "delegated";
+        const bindPayload = installChoice === "specific" && installAgentIds.size > 0
+          ? { agentIds: [...installAgentIds], mode } as const
+          : { allAgents: true, mode } as const;
+        try {
+          await aiConnectionsApi.bindAgents(selectedCompanyId, result.connectionId, bindPayload);
+        } catch {
+          // Binding can also be completed on the connection permissions view.
+        }
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ai-connections", selectedCompanyId] }),
+          queryClient.invalidateQueries({ queryKey: ["agents", selectedCompanyId] }),
+          queryClient.invalidateQueries({ queryKey: ["tools"] }),
+        ]);
+      }
+      onComplete?.({ connectionId: result.connectionId });
+      if (!onComplete) navigate(`/apps/${result.connectionId}/permissions`);
+    }}
   /></> : undefined) : undefined);
   // One screen per connector (PAP-659): a selected app has a single step, so
   // its stepper collapses to nothing rather than showing one lonely dot.

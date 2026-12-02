@@ -1,21 +1,42 @@
 // @vitest-environment jsdom
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AiConnectionSelect } from "./AiConnectionSelect";
+import { AiConnectionField } from "./AiConnectionField";
 import { replayLeaks } from "@/lib/analytics/replay-recording.test-utils";
 import type { ComponentProps } from "react";
+import type { AiConnectionList } from "@paperclipai/shared";
+
+const mockAiConnectionsList = vi.hoisted(() =>
+  vi.fn<() => Promise<AiConnectionList>>(async () => ({
+    currentUserId: "user-1",
+    canManageConnections: true,
+    connections: [],
+  })),
+);
 
 vi.mock("@/pages/apps/AppLogo", () => ({ AppLogo: () => null }));
+vi.mock("@/api/ai-connections", () => ({
+  aiConnectionsApi: {
+    list: mockAiConnectionsList,
+  },
+}));
 
 let root: Root;
 let container: HTMLDivElement;
 beforeEach(() => {
+  mockAiConnectionsList.mockResolvedValue({
+    currentUserId: "user-1",
+    canManageConnections: true,
+    connections: [],
+  });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
 });
-afterEach(() => { flushSync(() => root.unmount()); container.remove(); });
+afterEach(() => { flushSync(() => root.unmount()); container.remove(); vi.clearAllMocks(); });
 
 async function openConnections(props: Partial<ComponentProps<typeof AiConnectionSelect>> = {}) {
   flushSync(() => root.render(<AiConnectionSelect requirement={{ companyId: "company", provider: "openrouter" }}
@@ -102,4 +123,84 @@ it("masks the selected connection in the trigger and the account labels in the o
   expect(replayLeaks("ivo.castellan@example.test", document.body)).toEqual({ rendered: true, recorded: false });
   expect(replayLeaks("wren.halloway@example.test", document.body)).toEqual({ rendered: true, recorded: false });
   expect(replayLeaks("Connect an account", document.body)).toEqual({ rendered: true, recorded: false });
+});
+
+function renderField(props: Partial<ComponentProps<typeof AiConnectionField>> = {}) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  flushSync(() => {
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <AiConnectionField
+          companyId="company"
+          agentId="agent"
+          agentName="Nova"
+          adapterType="claude_local"
+          legacy
+          onChange={vi.fn()}
+          {...props}
+        />
+      </QueryClientProvider>,
+    );
+  });
+}
+
+it("surfaces unbound agent status and warns when Apps -> Connections accounts exist for the provider", async () => {
+  mockAiConnectionsList.mockResolvedValue({
+    currentUserId: "user-1",
+    canManageConnections: true,
+    connections: [{
+      id: "conn-1",
+      grantId: "grant-1",
+      companyId: "company",
+      provider: "anthropic",
+      method: "subscription",
+      name: "VPS Claude Max",
+      ownership: "shared",
+      isDefault: false,
+      status: "connected",
+    }],
+  });
+  renderField();
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("No managed AI connection bound");
+    expect(container.textContent).toContain("1 connected Claude account");
+  });
+  expect(container.textContent).toContain("will not use");
+});
+
+it("surfaces preconfiguredHome host-credentials status when homeMode is preconfigured", async () => {
+  renderField({
+    homeMode: "preconfigured",
+    value: { provider: "anthropic", method: "subscription", mode: "responsible_user" },
+  });
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("Host credentials (preconfiguredHome)");
+  });
+  expect(container.textContent).toContain("bypasses");
+});
+
+it("surfaces managedAiConnection runtime credential status when bound", async () => {
+  mockAiConnectionsList.mockResolvedValue({
+    currentUserId: "user-1",
+    canManageConnections: true,
+    connections: [{
+      id: "conn-1",
+      grantId: "grant-1",
+      companyId: "company",
+      provider: "anthropic",
+      method: "subscription",
+      name: "VPS Claude Max",
+      ownership: "personal",
+      ownerUserId: "user-1",
+      isDefault: true,
+      status: "connected",
+    }],
+  });
+  renderField({
+    value: { provider: "anthropic", method: "subscription", mode: "responsible_user" },
+  });
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("Managed AI connection");
+  });
+  expect(container.textContent).toContain("CLAUDE_CODE_OAUTH_TOKEN");
 });

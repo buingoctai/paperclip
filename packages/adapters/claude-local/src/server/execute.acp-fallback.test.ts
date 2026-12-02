@@ -1,3 +1,4 @@
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -128,5 +129,62 @@ describe("claude_local ACP startup fallback", () => {
     await expect(execute(ctx as never)).rejects.toThrow('Unexpected "<<"');
 
     expect(runAdapterExecutionTargetProcess).not.toHaveBeenCalled();
+  });
+
+  it("builds valid absolute sandbox paths when managedAiConnection blanks CLAUDE_CONFIG_DIR", async () => {
+    const ctx = buildContext({
+      engine: "cli",
+      filesystemScope: "workspace",
+      managedAiConnection: { provider: "anthropic", method: "subscription", identity: "acct-1" },
+      env: {
+        CLAUDE_CONFIG_DIR: "",
+        HOME: "/tmp/managed-home",
+        CLAUDE_CODE_OAUTH_TOKEN: "fixture-oauth-token",
+      },
+    });
+
+    await execute(ctx as never);
+
+    expect(runAdapterExecutionTargetProcess).toHaveBeenCalledTimes(1);
+    const callOptions = (runAdapterExecutionTargetProcess.mock.calls[0] as unknown[])[4] as {
+      env: Record<string, string>;
+      localProcessSandbox: {
+        homeDir: string | null;
+        managedPaths: Array<{ path: string; access: string }>;
+      };
+    };
+    expect(callOptions.localProcessSandbox.homeDir).toBe("/tmp/managed-home");
+    expect(callOptions.localProcessSandbox.managedPaths).toEqual(
+      expect.arrayContaining([
+        { path: "/tmp/managed-home", access: "rw" },
+      ]),
+    );
+    expect(callOptions.localProcessSandbox.managedPaths.every((entry) => Boolean(entry.path) && path.isAbsolute(entry.path))).toBe(true);
+    expect(callOptions.localProcessSandbox.managedPaths.some((entry) => entry.path === ".claude.json" || entry.path === "")).toBe(false);
+    expect(callOptions.env.CLAUDE_CONFIG_DIR).toBe("");
+  });
+
+  it("sets homeDir to null when managedAiConnection has empty CLAUDE_CONFIG_DIR and no HOME", async () => {
+    const ctx = buildContext({
+      engine: "cli",
+      filesystemScope: "workspace",
+      managedAiConnection: { provider: "anthropic", method: "subscription", identity: "acct-1" },
+      env: {
+        CLAUDE_CONFIG_DIR: "",
+        CLAUDE_CODE_OAUTH_TOKEN: "fixture-oauth-token",
+      },
+    });
+
+    await execute(ctx as never);
+
+    expect(runAdapterExecutionTargetProcess).toHaveBeenCalledTimes(1);
+    const callOptions = (runAdapterExecutionTargetProcess.mock.calls[0] as unknown[])[4] as {
+      localProcessSandbox: {
+        homeDir: string | null;
+        managedPaths: Array<{ path: string; access: string }>;
+      };
+    };
+    expect(callOptions.localProcessSandbox.homeDir).toBeNull();
+    expect(callOptions.localProcessSandbox.managedPaths.every((entry) => Boolean(entry.path) && path.isAbsolute(entry.path))).toBe(true);
   });
 });

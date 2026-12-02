@@ -1,6 +1,6 @@
 import { environmentSupportsLoginPty } from "@paperclipai/shared";
 import { matchesAdapterLoginTarget, useAdapterLoginCancellation } from "./useAdapterLoginCancellation";
-import { ACCOUNT_BOUND_MODEL_DISCOVERY_QUERY_OPTIONS, antigravityModelGroup, isAccountBoundAcpxAgent } from "@/lib/native-model-catalog";
+import { ACCOUNT_BOUND_MODEL_DISCOVERY_QUERY_OPTIONS, antigravityModelGroup, isAccountBoundAcpxAgent, resolveEffectiveAiConnectionMethod } from "@/lib/native-model-catalog";
 import { useConnectionModels } from "./ai-connections/useConnectionModels";
 import { agentHarnessName, agentHarnessType, agentRunner, paperclipRunnerProfileForHarness, normalizeClaudeRunnerOptions, type AgentRunnerChoice } from "@paperclipai/shared";
 import { adaptersApi } from "../api/adapters";
@@ -1187,7 +1187,7 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const aiAccounts = useQuery({
     queryKey: ["ai-connections", selectedCompanyId, isCreate ? undefined : props.agent.id],
     queryFn: () => aiConnectionsApi.list(selectedCompanyId!, isCreate ? undefined : props.agent.id),
-    enabled: !isCreate && Boolean(selectedCompanyId && currentAiConnection),
+    enabled: Boolean(selectedCompanyId && (currentAiConnection || runnerAcpxAgent === "antigravity")),
   });
   const selectedHarness = aiRoutingHarness(adapterType, runnerProvider, runnerAcpxAgent);
   const selectedConnectionModel = isCreate ? undefined : String(eff("adapterConfig", "model", config.model) ?? "");
@@ -1218,7 +1218,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
     });
   }, [isCreate, adapterType, runnerProvider, runnerAcpxAgent, props, selectedHarness, selectedConnectionModel, currentAiConnection, aiAccounts.data, selectedCompanyId, runtimeConfig]);
   const accountBoundCatalog = isAccountBoundAcpxAgent(runnerAcpxAgent);
-  const antigravityPickerGroup = useMemo(() => antigravityModelGroup(modelAiBinding?.method), [modelAiBinding?.method]);
+  const effectiveAntigravityAuthMethod = resolveEffectiveAiConnectionMethod(modelAiBinding, aiAccounts.data, selectedCompanyId);
+  const antigravityPickerGroup = useMemo(() => antigravityModelGroup(effectiveAntigravityAuthMethod), [effectiveAntigravityAuthMethod]);
   const modelCacheIdentity = accountBoundCatalog ? `${modelProvider}:${runnerAcpxAgent}:${isCreate ? "new" : props.agent.id}:${JSON.stringify(modelAiBinding ?? null)}` : runnerAcpxAgent ? `${modelProvider}:${runnerAcpxAgent}` : modelProvider;
   const connectionModels = useConnectionModels(isExternalRunner || !cloudHarnessAllowed ? null : selectedCompanyId, isCreate ? undefined : modelAiBinding, aiRoutingHarness(adapterType, runnerProvider, runnerAcpxAgent));
   // Fetch adapter models for the effective provider, including unsaved changes.
@@ -2176,7 +2177,10 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
           )}
           {!isExternalRunner && !isCreate && selectedCompanyId && <AiConnectionField companyId={selectedCompanyId} agentId={props.agent.id} agentName={props.agent.name} adapterType={aiRoutingHarness(adapterType, eff("adapterConfig", "provider", config.provider), eff("adapterConfig", "acpxAgent", config.acpxAgent))}
             routerAdapterType={adapterType} value={aiRuntimeConnectionBindingSchema.safeParse(currentAiConnection).data}
-            model={String(eff("adapterConfig", "model", config.model) ?? "")} environmentId={currentDefaultEnvironmentId || undefined} legacy
+            model={String(eff("adapterConfig", "model", config.model) ?? "")} environmentId={currentDefaultEnvironmentId || undefined}
+            homeMode={String(eff("adapterConfig", "homeMode", config.homeMode) ?? "") || undefined}
+            adapterEnv={eff("adapterConfig", "env", (config.env ?? EMPTY_ENV) as Record<string, EnvBinding>) as Record<string, unknown>}
+            legacy
             onChange={binding => {
               mark("runtime", "runtimeConfig", { ...(runtimeOverlay ?? runtimeConfig), aiConnection: binding });
               if (accountBoundCatalog && hashKey([modelAiBinding ?? null]) === hashKey([binding ?? null])) void refreshConnectionModels();
@@ -4392,7 +4396,7 @@ function ExperimentalBadge() {
   );
 }
 
-export type ModelGroupEntry = { group: string; label: string; note?: string };
+export type ModelGroupEntry = { group: string; label: string; note?: string; order?: number };
 
 export function ModelDropdown({
   models,
@@ -4468,13 +4472,16 @@ export function ModelDropdown({
       if (!modelSearch.trim()) return true;
       const q = modelSearch.toLowerCase();
       const provider = extractProviderId(m.id) ?? "";
+      const entry = groupModel?.(m);
       return (
         m.id.toLowerCase().includes(q) ||
         m.label.toLowerCase().includes(q) ||
+        (entry?.group.toLowerCase().includes(q) ?? false) ||
+        (entry?.label.toLowerCase().includes(q) ?? false) ||
         provider.toLowerCase().includes(q)
       );
     });
-  }, [models, modelSearch, promotedModelIds]);
+  }, [models, modelSearch, promotedModelIds, groupModel]);
   const groupedModels = useMemo((): Array<{ provider: string; heading?: string; entries: AdapterModel[] }> => {
     if (groupModel && !groupByProvider) {
       const groups = new Map<string, AdapterModel[]>();
@@ -4484,7 +4491,16 @@ export function ModelDropdown({
         if (!group) { other.push(model); continue; }
         groups.set(group, [...(groups.get(group) ?? []), model]);
       }
-      return [...[...groups].map(([group, entries]) => ({ provider: group, heading: group, entries })),
+      return [...[...groups].map(([group, entries]) => ({
+        provider: group,
+        heading: group,
+        entries: [...entries].sort((a, b) => {
+          const oa = groupModel(a)?.order;
+          const ob = groupModel(b)?.order;
+          if (oa !== undefined && ob !== undefined && oa !== ob) return oa - ob;
+          return 0;
+        }),
+      })),
         ...(other.length ? [{ provider: "other", heading: groups.size ? "Other models" : undefined, entries: other }] : [])];
     }
     if (!groupByProvider) {

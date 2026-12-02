@@ -39,6 +39,8 @@ import {
   type AiConnectionUsage,
   type CreateAiConnection,
   type AiConnectionLoginIntent,
+  type BindAiConnectionAgents,
+  type BindAiConnectionAgentsResult,
 } from "@paperclipai/shared";
 import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { aiConnectionConfigurationFailure, aiConnectionCredentialNotSharedFailure } from "./ai-connection-configuration-failure.js";
@@ -1281,5 +1283,132 @@ export function aiConnectionService(db: Db) {
       return [{ ...row, summary }];
     });
   }
-  return { list, selectDecision, selectFastResponse, selectImageGeneration, selectPromptInjectionPrevention, quotaAccounts, subscriptionAccounts: (companyId: string, userId: string) => quotaAccounts(companyId, userId, true), refreshQuotaCredential, select, credential, runtimeCredential, probeUsage, accountIdentity, save, setDefault, membership, markAuthenticationFailed };
+  async function bindAgents(
+    companyId: string,
+    userId: string,
+    connectionId: string,
+    input: BindAiConnectionAgents,
+    options?: {
+      canUpdateAgent?: (agentId: string) => Promise<boolean>;
+      audit?: { actorType: "user" | "agent" | "system"; actorId: string; agentId?: string | null; runId?: string | null };
+    },
+  ): Promise<BindAiConnectionAgentsResult> {
+    if (!(await membership(companyId, userId))) throw forbidden("An active company member is required");
+    const candidates = (await rows(companyId)).filter((row) => row.connection.id === connectionId);
+    const audience = await db.select().from(connectionGrantMembers).where(eq(connectionGrantMembers.companyId, companyId));
+    const visible = candidates.filter(({ grant }) => canUseCredential(grant, userId, audience.filter((member) => member.grantId === grant.id)));
+    if (!visible.length) throw notFound("AI connection not found");
+    const row = visible.find((item) => item.grant.kind === "organization")
+      ?? visible.find((item) => item.grant.subjectUserId === userId)
+      ?? visible[0]!;
+    const metadata = aiConnectionMetadataSchema.safeParse(row.connection.config.ai);
+    if (!metadata.success) throw notFound("AI connection not found");
+    if (
+      row.grant.status !== "active" ||
+      !row.connection.enabled ||
+      row.connection.status !== "active" ||
+      row.connection.healthStatus !== "ok" ||
+      aiSubscriptionNeedsIsolatedLogin(row.connection.config)
+    ) {
+      throw unprocessable("Reconnect or enable this AI connection before binding agents.");
+    }
+    let binding: AiConnectionBinding;
+    if (row.grant.kind === "organization") {
+      if (input.mode && input.mode !== "shared") {
+        throw unprocessable("Company-shared connections must use shared agent bindings.");
+      }
+      binding = {
+        provider: metadata.data.provider,
+        method: metadata.data.method,
+        mode: "shared",
+        connectionId: row.connection.id,
+        grantId: row.grant.id,
+      };
+    } else {
+      const targetMode = input.mode ?? "delegated";
+      if (targetMode === "shared") {
+        throw unprocessable("Personal connections cannot use shared mode.");
+      }
+      if (targetMode === "responsible_user" && metadata.data.routing) {
+        throw unprocessable("Custom providers must be bound explicitly rather than via responsible user's default.");
+      }
+      binding = targetMode === "responsible_user"
+        ? { provider: metadata.data.provider, method: metadata.data.method, mode: "responsible_user" }
+        : {
+            provider: metadata.data.provider,
+            method: metadata.data.method,
+            mode: "delegated",
+            connectionId: row.connection.id,
+            grantId: row.grant.id,
+          };
+    }
+
+    const requestedIds = [...new Set(input.agentIds)];
+    const companyAgents = input.allAgents
+      ? await db.select().from(agents).where(and(eq(agents.companyId, companyId), ne(agents.status, "terminated")))
+      : await db.select().from(agents).where(and(eq(agents.companyId, companyId), inArray(agents.id, requestedIds)));
+    if (!input.allAgents && companyAgents.length !== requestedIds.length) {
+      throw notFound("One or more agents were not found in this company");
+    }
+
+    const installs = await db.select().from(toolConnectionInstalls).where(and(
+      eq(toolConnectionInstalls.companyId, companyId),
+      eq(toolConnectionInstalls.connectionId, row.connection.id),
+    ));
+    const companyInstalled = installs.some((install) => install.targetType === "company" && install.targetId === companyId);
+    const agentInstalls = new Set(installs.filter((install) => install.targetType === "agent").map((install) => install.targetId));
+    const allowPersonalDirect = row.grant.kind === "user" && row.grant.subjectUserId === userId;
+
+    const toUpdate: typeof companyAgents = [];
+    const skippedAgents: BindAiConnectionAgentsResult["skippedAgents"] = [];
+    for (const agent of companyAgents) {
+      const adapterConfig = (agent.adapterConfig && typeof agent.adapterConfig === "object" ? agent.adapterConfig : {}) as Record<string, unknown>;
+      const effectiveModel = adapterConfig.model ?? (agent.adapterType === "pi_local" ? `${metadata.data.provider}/` : undefined);
+      if (!isAiConnectionCompatible(metadata.data, agent.adapterType, effectiveModel, adapterConfig.provider, adapterConfig.acpxAgent)) {
+        skippedAgents.push({ id: agent.id, name: agent.name, reason: "incompatible" });
+        continue;
+      }
+      const permitted = allowPersonalDirect || companyInstalled || agentInstalls.has(agent.id);
+      if (!permitted) {
+        skippedAgents.push({ id: agent.id, name: agent.name, reason: "not_permitted" });
+        continue;
+      }
+      if (options?.canUpdateAgent && !(await options.canUpdateAgent(agent.id))) {
+        if (!input.allAgents) throw forbidden("You cannot configure this agent");
+        skippedAgents.push({ id: agent.id, name: agent.name, reason: "forbidden" });
+        continue;
+      }
+      const runtimeConfig = (agent.runtimeConfig && typeof agent.runtimeConfig === "object" ? agent.runtimeConfig : {}) as Record<string, unknown>;
+      if (isDeepStrictEqual(runtimeConfig.aiConnection, binding)) {
+        skippedAgents.push({ id: agent.id, name: agent.name, reason: "already_bound" });
+        continue;
+      }
+      toUpdate.push(agent);
+    }
+
+    const updatedAgentIds: string[] = [];
+    if (toUpdate.length > 0) {
+      await db.transaction(async (tx) => {
+        const now = new Date();
+        for (const agent of toUpdate) {
+          const runtimeConfig = (agent.runtimeConfig && typeof agent.runtimeConfig === "object" ? agent.runtimeConfig : {}) as Record<string, unknown>;
+          await tx.update(agents).set({
+            runtimeConfig: { ...runtimeConfig, aiConnection: binding },
+            updatedAt: now,
+          }).where(and(eq(agents.id, agent.id), eq(agents.companyId, companyId)));
+          updatedAgentIds.push(agent.id);
+        }
+        await logActivity(tx as unknown as Db, {
+          companyId,
+          ...(options?.audit ?? { actorType: "user" as const, actorId: userId }),
+          action: "ai_connection.agents_bound",
+          entityType: "tool_connection",
+          entityId: row.connection.id,
+          details: { provider: metadata.data.provider, method: metadata.data.method, mode: binding.mode, grantId: row.grant.id, updatedAgentIds },
+        });
+      });
+    }
+    return { updatedAgentIds, skippedAgents };
+  }
+  return { list, selectDecision, selectFastResponse, selectImageGeneration, selectPromptInjectionPrevention, quotaAccounts, subscriptionAccounts: (companyId: string, userId: string) => quotaAccounts(companyId, userId, true), refreshQuotaCredential, select, credential, runtimeCredential, probeUsage, accountIdentity, save, setDefault, membership, markAuthenticationFailed, bindAgents };
 }

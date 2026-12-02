@@ -1,4 +1,5 @@
-import { ACCOUNT_BOUND_MODEL_DISCOVERY_QUERY_OPTIONS, antigravityModelGroup } from "@/lib/native-model-catalog";
+import { ACCOUNT_BOUND_MODEL_DISCOVERY_QUERY_OPTIONS, antigravityModelGroup, resolveEffectiveAiConnectionMethod } from "@/lib/native-model-catalog";
+import { aiConnectionsApi } from "@/api/ai-connections";
 import { PAPERCLIP_RUNNER_ACPX_PROFILES } from "@paperclipai/adapter-utils";
 import { ExternalAgentInviteDialog } from "./ExternalAgentInviteDialog";
 import { useConnectionModels } from "../ai-connections/useConnectionModels";
@@ -327,14 +328,20 @@ function Setup({
     environmentError =
       describeError(cause).body;
   }
+  const aiAccounts = useQuery({
+    queryKey: ["ai-connections", companyId],
+    queryFn: () => aiConnectionsApi.list(companyId),
+    enabled: Boolean(companyId) && brandType === "antigravity_runtime",
+  });
+  const effectiveAntigravityAuthMethod = resolveEffectiveAiConnectionMethod(aiBinding, aiAccounts.data, companyId) ?? aiBinding?.method;
   const accountBoundCatalog = brandType === "copilot_runtime" || brandType === "antigravity_runtime";
   // Google sign-in reads the account's catalog; a Gemini API key gets the
   // catalog generated from the pinned runtime, on any environment.
-  const accountCatalogAvailable = brandType === "copilot_runtime" || (brandType === "antigravity_runtime" && (aiBinding?.method === "subscription" || aiBinding?.method === "api_key"));
+  const accountCatalogAvailable = brandType === "copilot_runtime" || (brandType === "antigravity_runtime" && (effectiveAntigravityAuthMethod === "subscription" || effectiveAntigravityAuthMethod === "api_key"));
   const requestAccountModels = accountCatalogAvailable && showModel && !connectionModels && Boolean(aiBinding)
     && envs.isSuccess && settings.isSuccess && experimental.isSuccess && general.isSuccess && !environmentError;
   const accountModelScope = JSON.stringify([companyId, environmentId, aiBinding]);
-  const antigravityPickerGroup = useMemo(() => antigravityModelGroup(aiBinding?.method), [aiBinding?.method]);
+  const antigravityPickerGroup = useMemo(() => antigravityModelGroup(effectiveAntigravityAuthMethod), [effectiveAntigravityAuthMethod]);
   const models = useQuery({
     queryKey: queryKeys.agents.adapterModels(companyId, brandType, environmentId, accountBoundCatalog ? JSON.stringify(aiBinding ?? null) : aiBinding?.provider),
     queryFn: () => agentsApi.adapterModels(companyId, isKimi || accountBoundCatalog ? "paperclip_runner" : brandType, isKimi
@@ -1213,7 +1220,7 @@ function Setup({
                           <div className="grid items-start gap-5 sm:grid-cols-2">
                             {showModel && !usingKimiApi && (
                               <ModelDropdown
-                                presentation={brandType === "codex_local" || multiProvider || connectionModels ? "searchable" : "native"}
+                                presentation={brandType === "codex_local" || brandType === "antigravity_runtime" || multiProvider || connectionModels ? "searchable" : "native"}
                                 models={connectionModels?.models ?? models.data ?? []}
                                 loadingModels={connectionModels?.isLoading ?? models.isLoading}
                                 onRefreshModels={connectionModels?.refreshModels ?? (accountCatalogAvailable ? async () => { await models.refetch(); } : undefined)}

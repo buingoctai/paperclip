@@ -5,6 +5,7 @@ import {
   aiConnectionCatalogSlug,
   aiProviderRoutingSchema,
   createAiConnectionSchema,
+  type AiConnectionMetadata,
   type AiProvider,
   type AiProviderRouting,
   type AiConnectionBinding,
@@ -26,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AiConnectionBindOptIn } from "./AiConnectionBindOptIn";
 import { AiConnectionCredentialStep } from "./AiConnectionCredentialStep";
 import { ANALYTICS_MASK_CLASS } from "@/lib/analytics/privacy";
 import { cn } from "@/lib/utils";
@@ -116,6 +118,8 @@ export function AiProviderSetup({
   const [ownershipChoice, setOwnership] = useState<"personal" | "shared">();
   const [allAgentsChoice, setAllAgents] = useState<boolean>();
   const [agentIds, setAgentIds] = useState(new Set(agentId ? [agentId] : []));
+  const [bindCompatibleAgents, setBindCompatibleAgents] = useState(false);
+  const [bindError, setBindError] = useState<string | null>(null);
   const [protocol, setProtocol] = useState<AiProviderRouting["protocol"]>(
     reconnect?.routing?.protocol ?? initialProtocol ?? "responses",
   );
@@ -154,6 +158,28 @@ export function AiProviderSetup({
           ? "anthropic"
           : "openai"
         : (provider ?? "openai");
+  const bindPreviewRequirements: AiConnectionMetadata[] =
+    provider === "openrouter"
+      ? [{ provider: nativeProvider, method: "api_key", routing: { kind: "openrouter", protocol: "chat", auth: "bearer", models: [] } }]
+      : provider === "bedrock"
+        ? [{ provider: nativeProvider, method: "api_key", routing: { kind: "bedrock", protocol: "bedrock", auth: "bearer", region: region.trim() || "us-east-1", models: [] } }]
+        : provider === "gateway" || provider === "local"
+          ? [{
+              provider: nativeProvider,
+              method: "api_key",
+              routing: {
+                kind: provider,
+                protocol,
+                auth,
+                baseUrl: baseUrl.trim() || "https://gateway.example.com/v1",
+                models: [],
+              },
+            }]
+          : provider === "google"
+            ? [{ provider: "google", method: "subscription" }, { provider: "google", method: "api_key" }]
+            : provider === "github"
+              ? [{ provider: "github", method: "api_key" }]
+              : [{ provider: nativeProvider, method: "subscription" }];
   const name =
     reconnect?.name ??
     `${ownership === "personal" ? "My" : "Company"} ${
@@ -167,17 +193,32 @@ export function AiProviderSetup({
           })()
         : label
     }`;
-  const complete = (result: {
+  const complete = async (result: {
     connectionId: string;
     grantId: string;
     method?: "api_key" | "subscription";
   }) => {
-    void client.invalidateQueries({ queryKey: ["ai-connections", companyId] });
-    void client.invalidateQueries({ queryKey: ["tools"] });
+    setBindError(null);
+    const mode = ownership === "shared" ? "shared" : "delegated";
+    if (!agentId && !reconnect && bindCompatibleAgents) {
+      const bindPayload = !allAgents && agentIds.size > 0
+        ? { agentIds: [...agentIds], mode } as const
+        : { allAgents: true, mode } as const;
+      try {
+        await aiConnectionsApi.bindAgents(companyId, result.connectionId, bindPayload);
+      } catch (error) {
+        setBindError(describeError(error).body);
+      }
+    }
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ["ai-connections", companyId] }),
+      client.invalidateQueries({ queryKey: ["agents", companyId] }),
+      client.invalidateQueries({ queryKey: ["tools"] }),
+    ]);
     onComplete({
       provider: nativeProvider,
       method: result.method ?? "api_key",
-      mode: ownership === "shared" ? "shared" : "delegated",
+      mode,
       ...result,
     });
   };
@@ -244,6 +285,8 @@ export function AiProviderSetup({
         setStep("connect");
         setApiKey("");
         setAuth("bearer");
+        setBindCompatibleAgents(false);
+        setBindError(null);
         save.reset();
       }}
     />
@@ -264,23 +307,38 @@ export function AiProviderSetup({
     </label>
   );
   const accessDefaults = !reconnect ? (
-    <ConnectionAccessDefaults
-      companyId={companyId}
-      extra={advanced ? modelSettings : undefined}
-      agents={agents.data ?? []}
-      sentence={connectionDefaultSummarySentence({ grantKind: ownership === "shared" ? "organization" : "user", authKind: auth === "none" ? "none" : "api_key", installChoice: allAgents ? "all" : "specific", installCount: agentIds.size })}
-      capabilities={{ canCreateOrganizationGrant: canManageConnections, canSetCompanyInstall: canManageConnections }}
-      authKind={auth === "none" ? "none" : "api_key"}
-      grantKind={ownership === "shared" ? "organization" : "user"}
-      grantKinds={["user", "organization"]}
-      setGrantKind={kind => setOwnership(kind === "organization" ? "shared" : "personal")}
-      installChoice={allAgents ? "all" : "specific"}
-      setInstallChoice={choice => setAllAgents(choice === "all")}
-      installAgentIds={agentIds}
-      setInstallAgentIds={setAgentIds}
-      disabled={save.isPending}
-      notice={!canManageConnections ? ["Only a connection manager can share this credential with everyone or give every agent access."] : undefined}
-    />
+    <div className="space-y-3">
+      <ConnectionAccessDefaults
+        companyId={companyId}
+        extra={advanced ? modelSettings : undefined}
+        agents={agents.data ?? []}
+        sentence={connectionDefaultSummarySentence({ grantKind: ownership === "shared" ? "organization" : "user", authKind: auth === "none" ? "none" : "api_key", installChoice: allAgents ? "all" : "specific", installCount: agentIds.size })}
+        capabilities={{ canCreateOrganizationGrant: canManageConnections, canSetCompanyInstall: canManageConnections }}
+        authKind={auth === "none" ? "none" : "api_key"}
+        grantKind={ownership === "shared" ? "organization" : "user"}
+        grantKinds={["user", "organization"]}
+        setGrantKind={kind => setOwnership(kind === "organization" ? "shared" : "personal")}
+        installChoice={allAgents ? "all" : "specific"}
+        setInstallChoice={choice => setAllAgents(choice === "all")}
+        installAgentIds={agentIds}
+        setInstallAgentIds={setAgentIds}
+        disabled={save.isPending}
+        notice={!canManageConnections ? ["Only a connection manager can share this credential with everyone or give every agent access."] : undefined}
+      />
+      {!agentId && (
+        <AiConnectionBindOptIn
+          agents={agents.data ?? []}
+          requirements={bindPreviewRequirements}
+          ownership={ownership}
+          checked={bindCompatibleAgents}
+          onCheckedChange={setBindCompatibleAgents}
+          disabled={save.isPending}
+        />
+      )}
+      {bindError && (
+        <p role="alert" className="text-sm text-destructive">{bindError}</p>
+      )}
+    </div>
   ) : undefined;
   const cancel = () => reconnect || initialProvider ? onCancel() : setStep("provider");
   if (!reconnect && (accounts.isPending || accountsView.kind === "reconnecting")) return <p role="status">Loading connection permissions…</p>;

@@ -55,6 +55,7 @@ export function useConnectionModelsState(
     : undefined;
   return {
     connectionModels,
+    accountsData: accounts.data,
     loading: accounts.isLoading,
     refreshing: accounts.isFetching,
     error: accounts.error,

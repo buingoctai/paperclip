@@ -214,7 +214,7 @@ import { createPluginWorkerManager } from "./services/plugin-worker-manager.js";
 import { createStorageServiceFromConfig } from "./storage/index.js";
 import { abortInFlightMultipartUploads } from "./storage/s3-multipart.js";
 import { printStartupBanner } from "./startup-banner.js";
-import { getBoardClaimWarningUrl, initializeBoardClaimChallenge } from "./board-claim.js";
+import { getBoardClaimWarningUrl, initializeBoardClaimChallenge, repairClaimedLocalBoardAiOwnership } from "./board-claim.js";
 import { maybePersistWorktreeRuntimePorts } from "./worktree-config.js";
 import { initTelemetry, getTelemetryClient, shutdownTelemetry } from "./telemetry.js";
 import { conflict } from "./errors.js";
@@ -897,6 +897,13 @@ async function startServerWithDatabaseTeardown(
     resolveSession = (req) => resolveBetterAuthSession(auth, req);
     resolveSessionFromHeaders = (headers) => resolveBetterAuthSessionFromHeaders(auth, headers);
     await initializeBoardClaimChallenge(db as any, { deploymentMode: config.deploymentMode });
+    const repairedOwnership = await repairClaimedLocalBoardAiOwnership(db as any);
+    if (repairedOwnership.repaired) {
+      logger.info(
+        { targetUserId: repairedOwnership.targetUserId, changed: repairedOwnership.changed },
+        "Repaired local-board AI ownership after board claim",
+      );
+    }
     authReady = true;
   }
 

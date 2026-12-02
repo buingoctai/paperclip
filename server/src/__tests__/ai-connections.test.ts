@@ -3110,6 +3110,75 @@ console.log(JSON.stringify({ type: "result", subtype: "success", result: "hello"
     }
   }, 30000);
 
+  it("binds compatible company agents to an AI connection and enforces agent_config:update + company scope", async () => {
+    const owner = "bind-owner-" + randomUUID();
+    const viewer = "bind-viewer-" + randomUUID();
+    await db.insert(companyMemberships).values([
+      { companyId, principalId: owner, principalType: "user", status: "active", membershipRole: "member" },
+      { companyId, principalId: viewer, principalType: "user", status: "active", membershipRole: "viewer" },
+    ]);
+    const account = await service.save(companyId, owner, {
+      provider: "anthropic", method: "api_key", ownership: "shared", name: "Shared Claude bind test",
+      apiKey: "fixture-bind", agentIds: [], allAgents: true,
+    }, "fixture-bind");
+    const claudeAgentId = randomUUID();
+    const codexAgentId = randomUUID();
+    const otherCompanyAgentId = randomUUID();
+    await db.insert(agents).values([
+      { id: claudeAgentId, companyId, name: "Claude Worker", adapterType: "claude_local", adapterConfig: { model: "claude-sonnet-4-6" }, runtimeConfig: {} },
+      { id: codexAgentId, companyId, name: "Codex Worker", adapterType: "codex_local", adapterConfig: { model: "gpt-5.4" }, runtimeConfig: {} },
+      { id: otherCompanyAgentId, companyId: otherCompanyId, name: "Other Co Claude", adapterType: "claude_local", adapterConfig: {}, runtimeConfig: {} },
+    ]);
+
+    const makeApp = (actor: Record<string, unknown>) => {
+      const app = express();
+      app.use(express.json());
+      app.use((req, _res, next) => { req.actor = actor as never; next(); });
+      app.use("/api", aiConnectionRoutes(db));
+      app.use((error: { status?: number; message: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+        res.status(error.status ?? 500).json({ error: error.message });
+      });
+      return app;
+    };
+
+    const viewerApp = makeApp({ type: "board", source: "session", userId: viewer, companyIds: [companyId] });
+    const denied = await request(viewerApp)
+      .post(`/api/companies/${companyId}/ai-connections/${account.connectionId}/bind-agents`)
+      .send({ allAgents: true });
+    expect(denied.status).toBe(403);
+
+    const ownerApp = makeApp({ type: "board", source: "local_implicit", userId: owner, companyIds: [companyId] });
+    const crossCompany = await request(ownerApp)
+      .post(`/api/companies/${companyId}/ai-connections/${account.connectionId}/bind-agents`)
+      .send({ agentIds: [otherCompanyAgentId] });
+    expect([403, 404]).toContain(crossCompany.status);
+
+    const bound = await request(ownerApp)
+      .post(`/api/companies/${companyId}/ai-connections/${account.connectionId}/bind-agents`)
+      .send({ agentIds: [claudeAgentId, codexAgentId] });
+    expect(bound.status, JSON.stringify(bound.body)).toBe(200);
+    expect(bound.body.updatedAgentIds).toEqual([claudeAgentId]);
+    expect(bound.body.skippedAgents).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: codexAgentId, reason: "incompatible" })]),
+    );
+
+    const [updatedClaude] = await db.select().from(agents).where(eq(agents.id, claudeAgentId));
+    const [untouchedCodex] = await db.select().from(agents).where(eq(agents.id, codexAgentId));
+    expect(updatedClaude.runtimeConfig).toMatchObject({
+      aiConnection: {
+        provider: "anthropic",
+        method: "api_key",
+        mode: "shared",
+        connectionId: account.connectionId,
+        grantId: account.grantId,
+      },
+    });
+    expect(untouchedCodex.runtimeConfig).not.toHaveProperty("aiConnection");
+
+    const logs = await db.select().from(activityLog).where(and(eq(activityLog.companyId, companyId), eq(activityLog.entityId, account.connectionId), eq(activityLog.action, "ai_connection.agents_bound")));
+    expect(logs.length).toBeGreaterThanOrEqual(1);
+  }, 30000);
+
 });
 
 

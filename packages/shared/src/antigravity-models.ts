@@ -101,7 +101,7 @@ export function antigravityModelChoice(model: { id: string; label?: string }, op
   if (!variant) return null;
   const levelLabel = LEVEL_LABELS[variant.level];
   const known = FAMILIES.get(variant.familyId)?.label;
-  const fromLabel = model.label?.replace(/\s*\((?:[^()]*)\)\s*$/u, "").trim();
+  const fromLabel = model.label?.replace(/\s*\((?:[^()]*)\)(?:\s*·.*)?$/u, "").trim();
   return { familyId: variant.familyId, familyLabel: known ?? (fromLabel && fromLabel !== model.id ? fromLabel : variant.familyId), level: variant.level, levelLabel };
 }
 

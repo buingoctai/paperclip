@@ -38,6 +38,7 @@ import { useDialogActions } from "../context/DialogContext";
 import { useToastActions } from "../context/ToastContext";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { queryKeys } from "../lib/queryKeys";
+import { ACCOUNT_BOUND_MODEL_DISCOVERY_QUERY_OPTIONS, agentDetailAdapterModelCatalogParams } from "@/lib/native-model-catalog";
 import { copyTextToClipboard } from "../lib/clipboard";
 import { AgentSkillsTab } from "./agent-skills/AgentSkillsTab";
 import { AgentConfigForm } from "../components/AgentConfigForm";
@@ -1633,14 +1634,15 @@ export function ConfigurationTab({
   const [awaitingRefreshAfterSave, setAwaitingRefreshAfterSave] = useState(false);
   const lastAgentRef = useRef(agent);
 
-  const catalogProvider = agent.adapterType === "paperclip_runner" ? String(agent.adapterConfig.provider ?? "codex") : undefined;
+  const adapterModelCatalog = agentDetailAdapterModelCatalogParams(agent);
   const { data: adapterModels } = useQuery({
     queryKey:
       companyId
-        ? queryKeys.agents.adapterModels(companyId, agent.adapterType, null, catalogProvider)
+        ? queryKeys.agents.adapterModels(companyId, agent.adapterType, null, adapterModelCatalog.cacheIdentity)
         : ["agents", "none", "adapter-models", agent.adapterType],
-    queryFn: () => agentsApi.adapterModels(companyId!, agent.adapterType, { provider: catalogProvider }),
-    enabled: Boolean(companyId) && content === "runtime" && !["openai_dot", "grok_bot", "muse"].includes(catalogProvider ?? ""),
+    queryFn: () => agentsApi.adapterModels(companyId!, agent.adapterType, adapterModelCatalog.options),
+    ...(adapterModelCatalog.accountBound ? ACCOUNT_BOUND_MODEL_DISCOVERY_QUERY_OPTIONS : {}),
+    enabled: Boolean(companyId) && content === "runtime" && adapterModelCatalog.enabled,
   });
 
   const lowTrustSelected = getTrustPreset(agent.permissions) === "low_trust_review";

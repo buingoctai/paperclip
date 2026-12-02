@@ -25,6 +25,8 @@ vi.mock("@/api/ai-connections", () => ({
   aiConnectionsApi: {
     list: vi.fn().mockResolvedValue({ connections: [], canManageConnections: true }),
     loginSetup: vi.fn(),
+    create: vi.fn().mockResolvedValue({ connectionId: "conn-new", grantId: "grant-new" }),
+    bindAgents: vi.fn().mockResolvedValue({ updatedAgentIds: ["agent-claude"], skippedAgents: [] }),
     startLocalLogin: vi.fn().mockResolvedValue({
       attemptId: "attempt-1",
       authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?state=antigravity-state",
@@ -92,6 +94,7 @@ let root: Root;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   mocks.params = {};
   mocks.searchParams = new URLSearchParams();
   host = document.createElement("div");
@@ -145,5 +148,62 @@ describe("AppsConnect Antigravity routing and branding", () => {
     ) as HTMLButtonElement | undefined;
     expect(primarySignIn).toBeDefined();
     expect(primarySignIn!.disabled).toBe(false);
+  });
+
+  it("offers explicit opt-in agent binding and warns about unbound compatible agents when connecting from Apps -> Connections", async () => {
+    const { agentsApi } = await import("@/api/agents");
+    const { aiConnectionsApi } = await import("@/api/ai-connections");
+    vi.mocked(agentsApi.list).mockResolvedValue([
+      {
+        id: "agent-claude",
+        companyId: "company-1",
+        name: "Claude Engineer",
+        status: "idle",
+        adapterType: "claude_local",
+        adapterConfig: { model: "claude-sonnet-4-6" },
+        runtimeConfig: {},
+      } as never,
+    ]);
+
+    mocks.searchParams = new URLSearchParams({ source: "openrouter" });
+    renderAppsConnect();
+
+    await vi.waitFor(() => {
+      expect(host.querySelector("h2")?.textContent).toBe("Connect OpenRouter");
+    });
+    await vi.waitFor(() => {
+      expect(host.textContent).toContain("Bind compatible agents to use this connection");
+    });
+    expect(host.textContent).toContain("Existing unbound agents will not use this connection");
+
+    const bindCheckbox = host.querySelector<HTMLElement>('[aria-label="Bind compatible agents to use this connection"]');
+    expect(bindCheckbox).not.toBeNull();
+    flushSync(() => {
+      bindCheckbox!.click();
+    });
+
+    const apiKeyInput = host.querySelector<HTMLInputElement>('input[aria-label="API key"]')!;
+    flushSync(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(apiKeyInput, "sk-or-test");
+      apiKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+      apiKeyInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const submitButton = Array.from(host.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "Connect",
+    ) as HTMLButtonElement;
+    flushSync(() => submitButton.click());
+
+    await vi.waitFor(() => {
+      expect(aiConnectionsApi.create).toHaveBeenCalled();
+    });
+    await vi.waitFor(() => {
+      expect((aiConnectionsApi as { bindAgents?: unknown }).bindAgents).toHaveBeenCalledWith(
+        "company-1",
+        "conn-new",
+        expect.objectContaining({ allAgents: true }),
+      );
+    });
   });
 });

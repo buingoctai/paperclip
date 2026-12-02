@@ -28,6 +28,7 @@ import {
   type AiConnectionBinding,
   type AiConnectionList,
   aiConnectionPoolConfigSchema,
+  bindAiConnectionAgentsSchema,
 } from "@paperclipai/shared";
 import { assertBoard, assertBoardOrAgent, assertCompanyAccess, getActorInfo } from "./authz.js";
 import { forbidden, notFound, unprocessable } from "../errors.js";
@@ -378,6 +379,40 @@ export function aiConnectionRoutes(db: Db, options: Parameters<typeof supportsLo
         ? "Start local sign-in for this connection before connecting."
         : "Start browser sign-in for this connection before connecting.");
       res.status(201).json(await localLogin.complete(companyId, userId, localSessionId, input, connectionRequestContext(req)));
+    },
+  );
+  router.post(
+    "/companies/:companyId/ai-connections/:connectionId/bind-agents",
+    managementGuard("connections:configure", "POST /companies/:companyId/ai-connections/:connectionId/bind-agents", { personal: true }),
+    validate(bindAiConnectionAgentsSchema),
+    async (req, res) => {
+      const companyId = req.params.companyId as string;
+      const connectionId = z.string().uuid().safeParse(req.params.connectionId);
+      if (!connectionId.success) throw unprocessable("Invalid connection ID");
+      assertBoardOrAgent(req);
+      assertCompanyAccess(req, companyId);
+      const userId = responsibleUserForAiRequest(req);
+      if (!userId) throw forbidden("A responsible user is required");
+      if (
+        (req.actor.type === "agent" ? req.actor.onBehalfOfMemberships : req.actor.memberships)?.some(
+          (m) => m.companyId === companyId && m.membershipRole === "viewer",
+        )
+      ) {
+        throw forbidden("Viewers cannot configure agents");
+      }
+      const input = bindAiConnectionAgentsSchema.parse(req.body);
+      const result = await service.bindAgents(companyId, userId, connectionId.data, input, {
+        canUpdateAgent: async (targetAgentId) => (
+          await accessService(db).decide({
+            actor: req.actor,
+            action: "agent_config:update",
+            resource: { type: "agent", companyId, agentId: targetAgentId },
+            ...(req.actor.type === "agent" ? { scope: { requiresChangeGrant: true } } : {}),
+          })
+        ).allowed,
+        audit: getActorInfo(req),
+      });
+      res.json(result);
     },
   );
   router.put(

@@ -7,7 +7,8 @@ import type { Agent, Environment } from "@paperclipai/shared";
 import { getEnvironmentCapabilities } from "@paperclipai/shared";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "../context/ToastContext";
-import { AdapterTypeDropdown, AgentConfigForm } from "./AgentConfigForm";
+import { AdapterTypeDropdown, AgentConfigForm, ModelDropdown } from "./AgentConfigForm";
+import { antigravityModelGroup } from "@/lib/native-model-catalog";
 import { isBlockedFromReplay } from "@/lib/analytics/replay-recording.test-utils";
 import { ApiError } from "../api/client";
 import { CodexLocalConfigFields } from "../adapters/codex-local/config-fields";
@@ -56,11 +57,17 @@ const mockAdaptersApi = vi.hoisted(() => ({
   list: vi.fn(async () => [{ type: "codex_local", supportedRunners: ["legacy", "paperclip"], defaultRunner: "legacy" }]),
 }));
 
+const mockAiConnectionsApi = vi.hoisted(() => ({
+  list: vi.fn(async () => ({ currentUserId: "user-1", canManageConnections: true, connections: [] as unknown[] })),
+  probeUsage: vi.fn(async () => ({ status: "unavailable" })),
+}));
+
 vi.mock("../api/agents", () => ({ agentsApi: mockAgentsApi }));
 vi.mock("../api/grokBot", () => ({
   grokBotApi: { connection: async () => ({ enabled: true, canConfigureConnection: true, binding: null }) },
 }));
 vi.mock("../api/adapters", () => ({ adaptersApi: mockAdaptersApi }));
+vi.mock("../api/ai-connections", () => ({ aiConnectionsApi: mockAiConnectionsApi }));
 vi.mock("../api/environments", () => ({ environmentsApi: mockEnvironmentsApi }));
 vi.mock("../api/instanceSettings", () => ({ instanceSettingsApi: mockInstanceSettingsApi }));
 vi.mock("../api/secrets", () => ({ secretsApi: mockSecretsApi }));
@@ -208,6 +215,7 @@ describe("AgentConfigForm session replay masking", () => {
     mockInstanceSettingsApi.getGeneral.mockResolvedValue({ executionMode: "any" });
     mockSecretsApi.list.mockResolvedValue([]);
     mockSecretsApi.listProposals.mockResolvedValue([]);
+    mockAiConnectionsApi.list.mockResolvedValue({ currentUserId: "user-1", canManageConnections: true, connections: [] });
     mockAgentsApi.getActiveAdapterAuthLoginSession.mockImplementation(noActiveSession);
     mockAgentsApi.getActiveClaudeSetupTokenLoginSession.mockImplementation(noActiveSession);
     mockAgentsApi.startAdapterAuthLogin.mockResolvedValue({
@@ -476,5 +484,147 @@ describe("AgentConfigForm session replay masking", () => {
 
     expect(document.body.querySelector('[data-value="antigravity_runtime"]')).toBeNull();
     expect(document.body.querySelector('[data-value="copilot_runtime"]')).toBeNull();
+  });
+
+  it("groups Antigravity models by family with canonical level order and matches family or level search queries", async () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+
+    await act(async () => {
+      root.render(
+        <TooltipProvider>
+          <ModelDropdown
+            models={[
+              { id: "gemini-4-carbon-low", label: "Gemini 4 Carbon (Low) · needs a paid Gemini API plan" },
+              { id: "gemini-4-carbon-medium", label: "Gemini 4 Carbon (Medium) · needs a paid Gemini API plan" },
+              { id: "gemini-4-carbon-high", label: "Gemini 4 Carbon (High) · needs a paid Gemini API plan" },
+              { id: "gemini-4-neon-low", label: "Gemini 4 Neon (Low) · needs a paid Gemini API plan" },
+              { id: "gemini-4-neon-high", label: "Gemini 4 Neon (High) · needs a paid Gemini API plan" },
+              { id: "gemini-4-neon-extra_high", label: "Gemini 4 Neon (Extra high) · needs a paid Gemini API plan" },
+              { id: "gemini-4-neon-medium", label: "Gemini 4 Neon (Medium) · needs a paid Gemini API plan" },
+            ]}
+            value="gemini-4-carbon-high"
+            onChange={vi.fn()}
+            open
+            onOpenChange={vi.fn()}
+            allowDefault={false}
+            required
+            groupByProvider={false}
+            preserveOrder
+            groupModel={antigravityModelGroup("api_key")}
+          />
+        </TooltipProvider>,
+      );
+    });
+    await flushReact();
+
+    const options = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(options).toEqual([
+      "Highneeds a paid Gemini API plan",
+      "Mediumneeds a paid Gemini API plan",
+      "Lowneeds a paid Gemini API plan",
+      "Extra highneeds a paid Gemini API plan",
+      "Highneeds a paid Gemini API plan",
+      "Mediumneeds a paid Gemini API plan",
+      "Lowneeds a paid Gemini API plan",
+    ]);
+
+    const searchInput = document.body.querySelector<HTMLInputElement>('input[placeholder^="Search models"]');
+    expect(searchInput).not.toBeNull();
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setter?.call(searchInput, "Extra high");
+      searchInput!.dispatchEvent(new Event("input", { bubbles: true }));
+      searchInput!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await flushReact();
+
+    const filteredOptions = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(filteredOptions).toEqual(["Extra highneeds a paid Gemini API plan"]);
+  });
+
+  it("resolves Antigravity auth method from the current user's personal default when responsible_user binding carries a stale method", async () => {
+    mockAiConnectionsApi.list.mockResolvedValue({
+      currentUserId: "user-1",
+      canManageConnections: true,
+      connections: [
+        {
+          id: "conn-google-key",
+          grantId: "grant-google-key",
+          companyId: "company-1",
+          name: "My Gemini API key",
+          provider: "google",
+          method: "api_key",
+          ownership: "personal",
+          ownerUserId: "user-1",
+          ownerName: "You",
+          isDefault: true,
+          status: "connected",
+        },
+      ],
+    });
+    mockAgentsApi.adapterModels.mockResolvedValue([
+      { id: "gemini-3.5-flash-low", label: "Gemini 3.5 Flash (Low)" },
+    ]);
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    roots.push(root);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <TooltipProvider>
+              <AgentConfigForm
+                mode="edit"
+                agent={makeAgent({
+                  adapterType: "paperclip_runner",
+                  adapterConfig: {
+                    provider: "acpx",
+                    acpxAgent: "antigravity",
+                    model: "gemini-3.5-flash-low",
+                    lifecycleMode: "per_turn",
+                  },
+                  runtimeConfig: {
+                    aiConnection: {
+                      provider: "google",
+                      method: "subscription",
+                      mode: "responsible_user",
+                    },
+                  },
+                })}
+                onSave={vi.fn()}
+                hidePromptTemplate
+                showAdapterTypeField
+              />
+            </TooltipProvider>
+          </ToastProvider>
+        </QueryClientProvider>,
+      );
+    });
+    await flushReact();
+
+    const modelTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Model"]');
+    expect(modelTrigger).not.toBeNull();
+    await act(async () => {
+      modelTrigger!.click();
+    });
+    await flushReact();
+
+    const options = Array.from(document.body.querySelectorAll<HTMLElement>('[role="option"]')).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(options).toEqual(["Low"]);
   });
 });

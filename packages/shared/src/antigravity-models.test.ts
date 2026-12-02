@@ -81,10 +81,12 @@ describe("Antigravity API-key suggestions", () => {
     expect(models.slice(0, 14).some(model => antigravityModelNeedsPaidGeminiApiPlan(model.id))).toBe(false);
   });
 
-  it("names family and level for the picker", () => {
+  it("names family and level for the picker, stripping trailing notes on unknown families", () => {
     expect(antigravityModelChoice({ id: "gemini-4-neon-extra_high" })).toEqual({ familyId: "gemini-4-neon", familyLabel: "Gemini 4 Neon", level: "extra_high", levelLabel: "Extra high" });
     expect(antigravityModelChoice({ id: "gemini-9-nova-xhigh", label: "Gemini 9 Nova (Extra)" }, { catalog: "account" }))
       .toEqual({ familyId: "gemini-9-nova", familyLabel: "Gemini 9 Nova", level: "extra_high", levelLabel: "Extra high" });
+    expect(antigravityModelChoice({ id: "gemini-9-nova-high", label: "Gemini 9 Nova (High) · needs a paid Gemini API plan" }, { catalog: "server" }))
+      .toEqual({ familyId: "gemini-9-nova", familyLabel: "Gemini 9 Nova", level: "high", levelLabel: "High" });
   });
 
   it("explains a refused model in plain language, naming only the model", () => {

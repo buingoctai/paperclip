@@ -584,22 +584,32 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
     servers: runtimeMcpServers,
   });
   const localMcpConfigDir = path.dirname(localMcpConfigPath);
-  const sharedClaudeConfigDir = config.managedAiConnection ? asString(configEnv.CLAUDE_CONFIG_DIR, "") : resolveSharedClaudeConfigDir(process.env);
+  const sharedClaudeConfigDir = config.managedAiConnection ? asString(configEnv.CLAUDE_CONFIG_DIR, "").trim() : resolveSharedClaudeConfigDir(process.env);
+  const managedHomeDir = config.managedAiConnection ? asString(configEnv.HOME, "").trim() : "";
   const networkScope = parseLocalProcessNetworkScope(config.networkScope);
   const filesystemScope = parseLocalProcessFilesystemScope(config.filesystemScope);
+  const sandboxHomeDir = filesystemScope
+    ? (sharedClaudeConfigDir ? path.dirname(sharedClaudeConfigDir) : (managedHomeDir || null))
+    : null;
   const localProcessSandbox: LocalProcessSandboxOptions | null =
     (filesystemScope || networkScope) && !executionTargetIsRemote
       ? {
           workspaceDir: effectiveExecutionCwd,
           filesystemScope,
           managedPaths: [
-            { path: sharedClaudeConfigDir, access: "rw" },
-            { path: path.join(path.dirname(sharedClaudeConfigDir), ".claude.json"), access: "rw" },
+            ...(sharedClaudeConfigDir
+              ? [
+                  { path: sharedClaudeConfigDir, access: "rw" as const },
+                  { path: path.join(path.dirname(sharedClaudeConfigDir), ".claude.json"), access: "rw" as const },
+                ]
+              : filesystemScope === "workspace" && sandboxHomeDir
+                ? [{ path: sandboxHomeDir, access: "rw" as const }]
+                : []),
             { path: promptBundle.addDir, access: "ro" },
             { path: localMcpConfigDir, access: "ro" },
           ],
           extraPaths: parseLocalProcessSandboxExtraPaths(config.filesystemExtraPaths),
-          homeDir: filesystemScope ? path.dirname(sharedClaudeConfigDir) : null,
+          homeDir: sandboxHomeDir,
           networkScope,
           networkAllowlist: parseLocalProcessNetworkAllowlist(config.networkAllowlist),
           networkTrustedUrls: [
@@ -610,7 +620,7 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         }
       : null;
   if (localProcessSandbox) {
-    if (filesystemScope) env.CLAUDE_CONFIG_DIR = sharedClaudeConfigDir;
+    if (filesystemScope && sharedClaudeConfigDir) env.CLAUDE_CONFIG_DIR = sharedClaudeConfigDir;
     const scopes = [filesystemScope ? "workspace filesystem" : null, networkScope ? `${networkScope} network` : null]
       .filter(Boolean)
       .join(" and ");

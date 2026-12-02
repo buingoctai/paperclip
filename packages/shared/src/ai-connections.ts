@@ -312,3 +312,28 @@ export function aiSubscriptionNeedsIsolatedLogin(config: Record<string, unknown>
     (["openai", "xai", "google"].includes(metadata.data.provider)) &&
     config?.aiIsolatedSubscription !== true;
 }
+
+export const bindAiConnectionAgentsSchema = z
+  .object({
+    agentIds: z.array(z.string().uuid()).max(1000).default([]),
+    allAgents: z.boolean().default(false),
+    mode: z.enum(["shared", "delegated", "responsible_user"]).optional(),
+  })
+  .strict()
+  .refine((v) => v.allAgents || v.agentIds.length > 0, {
+    message: "Select at least one agent or bind all compatible agents.",
+  });
+export type BindAiConnectionAgents = z.infer<typeof bindAiConnectionAgentsSchema>;
+export type BindAiConnectionAgentsInput = {
+  agentIds?: readonly string[];
+  allAgents?: boolean;
+  mode?: "shared" | "delegated" | "responsible_user";
+};
+export interface BindAiConnectionAgentsResult {
+  updatedAgentIds: string[];
+  skippedAgents: Array<{
+    id: string;
+    name: string;
+    reason: "incompatible" | "not_permitted" | "forbidden" | "already_bound";
+  }>;
+}

@@ -39,6 +39,7 @@ import type {
 } from "@paperclipai/shared";
 import { AGENT_ROLES, AGENT_ROLE_LABELS, ADAPTER_AUTH_MISSING_CHECK_CODE, resolveCloudTrialModel } from "@paperclipai/shared";
 import { AdapterLoginPanel, ModelDropdown } from "./AgentConfigForm";
+import { onboardingConnectionModelDropdownProps } from "../lib/native-model-catalog";
 import {
   CONNECT_SOURCE_NAMES,
   OnboardingCardField,
@@ -3388,7 +3389,13 @@ function OnboardingWizardInner({
                         {connectionModels && <ModelDropdown models={connectionModels.models} value={model}
                           onChange={setModel} open={modelOpen} onOpenChange={setModelOpen}
                           allowDefault={false} required groupByProvider={false}
-                          creatable={connectionModels.models.length === 0} presentation="native" />}
+                          creatable={connectionModels.models.length === 0}
+                          {...onboardingConnectionModelDropdownProps({
+                            adapterType,
+                            binding: managedBindingForStep(),
+                            accountsData: connectionModelState.accountsData,
+                            companyId: createdCompanyId,
+                          })} />}
                         {(hasGatewaySelection || connectionModels) && <Button type="button" variant="ghost" disabled={loading || adapterEnvLoading} onClick={() => {
                           setGatewayConnection(undefined);
                           setSelectedSavedKey({ companyId: createdCompanyId!, envKey: apiKeyEnvKeyFor(adapterType), id: "" });
