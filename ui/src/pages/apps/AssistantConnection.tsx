@@ -57,7 +57,7 @@ export function AssistantConnectionCard({ onNavigate }: { onNavigate: (href: str
       <Paperclip className="size-9 shrink-0 p-1 text-foreground" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <h2 className="text-sm font-semibold text-foreground">Assistant Connection (MCP)</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">Use your Paperclip organization from Codex, Claude, OpenCode, or another assistant.</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">Use your Humyla organization from Codex, Claude, OpenCode, or another assistant.</p>
       </div>
       <Button type="button" size="sm" variant="outline" onClick={() => onNavigate(ASSISTANT_CONNECTION_PATH)} aria-label={`${action} Assistant Connection (MCP)`}>{action}</Button>
     </div>
@@ -78,7 +78,7 @@ export function AssistantConnectionTile({ onNavigate }: { onNavigate: (href: str
   return <PluginTile
     slug="assistant-connection"
     name="Assistant Connection (MCP)"
-    description={failed ? "Couldn’t load your connection status. Open it to try again." : "Use your Paperclip organization from Codex, Claude, OpenCode, or another assistant."}
+    description={failed ? "Couldn’t load your connection status. Open it to try again." : "Use your Humyla organization from Codex, Claude, OpenCode, or another assistant."}
     brandKey="paperclip"
     icon={<Paperclip className="size-8 shrink-0 p-1 text-foreground" aria-hidden="true" />}
     state={failed ? "attention" : connections.loaded && connections.rows.length > 0 ? "connected" : "available"}
@@ -107,7 +107,7 @@ function CopyValue({ value, label }: { value: string; label: string }) {
 
 /** Setup copy that depends on the instance, not on the request: signed out, or no public URL configured. */
 function setupUnavailableCopy(errorKind: "auth" | "not_found"): string {
-  if (errorKind === "auth") return "Sign in to connect an assistant. This requires a Paperclip instance with authenticated user accounts.";
+  if (errorKind === "auth") return "Sign in to connect an assistant. This requires a Humyla instance with authenticated user accounts.";
   return "Assistant connections need an authenticated instance with a public HTTPS URL. Ask your instance administrator to configure the public URL, then try again.";
 }
 
@@ -135,7 +135,7 @@ export function AssistantConnection({ initialAssistant = "codex" }: { initialAss
       <div className="flex items-center gap-3"><Paperclip className="size-7 shrink-0" /><h1 className="text-xl font-semibold">Assistant Connection (MCP)</h1></div>
       <div className="flex items-center gap-3">
         <CompanyPatternIcon companyName={selectedCompany.name} logoUrl={selectedCompany.logoUrl} className="size-12 shrink-0 rounded-lg" />
-        <div className="space-y-1"><p className="font-medium">{selectedCompany.name}</p><p className="text-sm text-muted-foreground">Connect your assistant to Paperclip. Review work, create tasks, and follow up using your account’s access to this organization.</p></div>
+        <div className="space-y-1"><p className="font-medium">{selectedCompany.name}</p><p className="text-sm text-muted-foreground">Connect your assistant to Humyla. Review work, create tasks, and follow up using your account’s access to this organization.</p></div>
       </div>
     </header>
     {(setup.isPending || setupView.kind === "reconnecting") && <p className="text-sm text-muted-foreground">Loading assistant setup…</p>}
@@ -144,9 +144,9 @@ export function AssistantConnection({ initialAssistant = "codex" }: { initialAss
       : <QueryErrorState error={setup.error} action="load assistant setup" onRetry={setupView.retry} retrying={setupView.isFetching} />)}
     {setup.data && <>
       <section className="space-y-4" aria-label="Invite your assistant">
-        <p className="text-sm text-muted-foreground">Paste this invitation into your assistant. It will help set up the connection and ask you to approve access in Paperclip.</p>
+        <p className="text-sm text-muted-foreground">Paste this invitation into your assistant. It will help set up the connection and ask you to approve access in Humyla.</p>
         <div className="flex justify-end">
-          <AgentSetupPrompt prompt={invitation} label="Copy invitation" title="Invite your assistant" description="Paste this invitation into your assistant. It will help set up the connection and ask you to approve access in Paperclip." side="bottom" align="end" />
+          <AgentSetupPrompt prompt={invitation} label="Copy invitation" title="Invite your assistant" description="Paste this invitation into your assistant. It will help set up the connection and ask you to approve access in Humyla." side="bottom" align="end" />
         </div>
       </section>
       <details className="space-y-4 text-sm">

@@ -376,11 +376,11 @@ function modeLabel(managedMode: SecretManagedMode) {
 
 function modeDescription(managedMode: SecretManagedMode, canWriteExternalValue = false) {
   if (managedMode === "paperclip_managed") {
-    return "Paperclip owns create and rotation writes for this provider secret.";
+    return "Humyla owns create and rotation writes for this provider secret.";
   }
   return canWriteExternalValue
-    ? "Paperclip resolves this provider reference and can write new values to it via Update value."
-    : "Paperclip resolves this provider reference but does not rotate the provider value.";
+    ? "Humyla resolves this provider reference and can write new values to it via Update value."
+    : "Humyla resolves this provider reference but does not rotate the provider value.";
 }
 
 function statusLabel(status: SecretStatus) {
@@ -513,7 +513,7 @@ export function getCreateProviderBlockReason(
     if (selectedProviderConfigReady) return null;
     if (selectedProviderConfigBlockReason) return selectedProviderConfigBlockReason;
     const healthEntry = healthEntryForProvider(health, provider.id);
-    const deploymentMessage = `${provider.label} is not set up on this Paperclip server.`;
+    const deploymentMessage = `${provider.label} is not set up on this Humyla server.`;
     const nextStep = " Choose a vault that is ready, or ask your administrator to set it up.";
     return healthEntry?.message
       ? `${deploymentMessage}${nextStep} ${healthEntry.message}`
@@ -536,9 +536,9 @@ export function getProviderConfigBlockReason(
 ) {
   if (!config) return null;
   if (config.status === "disabled") return "This vault is disabled.";
-  if (config.status === "coming_soon") return "Paperclip can't store or read secrets in this vault yet.";
+  if (config.status === "coming_soon") return "Humyla can't store or read secrets in this vault yet.";
   if (config.healthStatus === "error") {
-    return config.healthMessage ?? "Paperclip couldn't reach this vault.";
+    return config.healthMessage ?? "Humyla couldn't reach this vault.";
   }
   return null;
 }
@@ -631,7 +631,7 @@ export function buildCreateVaultOptions(input: {
         providerConfigId: "",
         label:
           provider.id === "local_encrypted"
-            ? `Paperclip${defaultLocalConfigId ? "" : " (default)"}`
+            ? `Humyla${defaultLocalConfigId ? "" : " (default)"}`
             : provider.label,
         blockReason: builtInBlockReason,
       });
@@ -663,7 +663,7 @@ export function parseEnvAssignment(text: string): { name: string; value: string 
 }
 
 function providerVaultLabel(configs: CompanySecretProviderConfig[], id: string | null | undefined) {
-  if (!id) return "Paperclip's default";
+  if (!id) return "Humyla's default";
   return configs.find((config) => config.id === id)?.displayName ?? "Unknown vault";
 }
 
@@ -1560,7 +1560,7 @@ export function Secrets() {
     onSuccess: (removed) => {
       pushToast({
         title: "Vault removed",
-        body: `${removed.displayName} was removed from Paperclip only.`,
+        body: `${removed.displayName} was removed from Humyla only.`,
         tone: "info",
       });
       setRemoveVaultConfirm(null);
@@ -2179,7 +2179,7 @@ export function Secrets() {
       : null,
     providerFilter !== "all"
       ? {
-          label: providerFilter === "local_encrypted" ? "Paperclip" : providerLabel(providers, providerFilter),
+          label: providerFilter === "local_encrypted" ? "Humyla" : providerLabel(providers, providerFilter),
           clear: () => setProviderFilter("all"),
         }
       : null,
@@ -2437,7 +2437,7 @@ export function Secrets() {
                   </>
                 )}
                 {showManagedSection && !secretsListLoading ? (
-                  <section aria-label="Managed by Paperclip" className="mt-6" data-testid="managed-secrets">
+                  <section aria-label="Managed by Humyla" className="mt-6" data-testid="managed-secrets">
                     <button
                       type="button"
                       className="flex w-full items-center gap-2 border-b border-border px-3 py-2.5 text-left hover:bg-accent/40"
@@ -2451,7 +2451,7 @@ export function Secrets() {
                         )}
                         aria-hidden
                       />
-                      <span className="shrink-0 text-sm font-medium">Managed by Paperclip</span>
+                      <span className="shrink-0 text-sm font-medium">Managed by Humyla</span>
                       <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{managedCount}</span>
                       <span className="hidden min-w-0 truncate text-sm text-muted-foreground @min-[40rem]:inline">
                         · Saved by your connections and sign-ins, and kept up to date for you
@@ -2972,7 +2972,7 @@ export function Secrets() {
                     ? createValueError
                     : createVaultOptions.length > 1
                       ? "After saving it can be replaced, never viewed."
-                      : "Encrypted and stored in Paperclip. After saving it can be replaced, never viewed."}
+                      : "Encrypted and stored in Humyla. After saving it can be replaced, never viewed."}
                 </p>
                 {awsManagedPathPreview ? (
                   <p className="text-xs text-muted-foreground">
@@ -3016,7 +3016,7 @@ export function Secrets() {
                 >
                   {createAttempted && createValueError
                     ? createValueError
-                    : "Paperclip reads the value from your vault when a run starts. Change the value there."}
+                    : "Humyla reads the value from your vault when a run starts. Change the value there."}
                 </p>
                 <button
                   type="button"
@@ -3266,8 +3266,8 @@ export function Secrets() {
             </DialogTitle>
             <DialogDescription>
               {vaultForm.provider === "aws_secrets_manager"
-                ? "Paperclip connects with the AWS role its server runs as. No access keys are stored."
-                : "Only settings are saved here. Credentials stay with Paperclip's server."}
+                ? "Humyla connects with the AWS role its server runs as. No access keys are stored."
+                : "Only settings are saved here. Credentials stay with Humyla's server."}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -3322,7 +3322,7 @@ export function Secrets() {
               <p className="text-sm text-muted-foreground">
                 {vaultForm.status === "disabled"
                   ? "This vault is disabled. Enable it from the vault's menu to use it for secrets."
-                  : `${providerLabel(providers, vaultForm.provider)} vaults can be saved, but Paperclip can't store or read secrets in them yet.`}
+                  : `${providerLabel(providers, vaultForm.provider)} vaults can be saved, but Humyla can't store or read secrets in them yet.`}
               </p>
             ) : (
               <label className="flex items-start gap-2.5 text-sm">
@@ -3410,8 +3410,8 @@ export function Secrets() {
               {selectedSecret?.managedMode !== "external_reference"
                 ? "Agents get the new value from their next run. The old one is kept as an earlier version."
                 : rotateMode === "reference"
-                  ? "Points Paperclip at a different secret in your vault. The value in the vault is not changed."
-                  : "Writes the new value to the secret in your vault. Everything that reads that secret gets it, inside and outside Paperclip."}
+                  ? "Points Humyla at a different secret in your vault. The value in the vault is not changed."
+                  : "Writes the new value to the secret in your vault. Everything that reads that secret gets it, inside and outside Humyla."}
             </DialogDescription>
           </DialogHeader>
           {selectedSecret && secretSupportsExternalValueWrite(selectedSecret) ? (
@@ -3430,7 +3430,7 @@ export function Secrets() {
               value={rotateProviderConfigId}
               onChange={(event) => setRotateProviderConfigId(event.target.value)}
             >
-              <option value="">Paperclip&apos;s default</option>
+              <option value="">Humyla&apos;s default</option>
               {selectedRotateProviderConfigs.map((config) => {
                 const blockReason = getProviderConfigBlockReason(config);
                 return (
@@ -3461,7 +3461,7 @@ export function Secrets() {
                 className="font-mono text-xs"
               />
               <p className="mt-1 text-(length:--text-micro) text-muted-foreground">
-                Change the value in your vault first, then point Paperclip at it here.
+                Change the value in your vault first, then point Humyla at it here.
               </p>
             </div>
           ) : (
@@ -3574,7 +3574,7 @@ export function Secrets() {
           <DialogHeader>
             <DialogTitle>Remove {removeVaultConfirm?.displayName}</DialogTitle>
             <DialogDescription>
-              This removes the vault from Paperclip only.{" "}
+              This removes the vault from Humyla only.{" "}
               {removeVaultConfirm?.provider === "aws_secrets_manager"
                 ? "Nothing is deleted in AWS."
                 : "Nothing is deleted in the vault itself."}{" "}
@@ -3673,7 +3673,7 @@ function SecretsFiltersPopover({
               { value: "all", label: "Any vault" },
               ...providers.map((provider) => ({
                 value: provider.id,
-                label: provider.id === "local_encrypted" ? "Paperclip" : provider.label,
+                label: provider.id === "local_encrypted" ? "Humyla" : provider.label,
               })),
             ]}
           />
@@ -3819,7 +3819,7 @@ export function ProviderVaultsTab({
     <section aria-label="Vaults" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted-foreground">
-          Where secret values are kept. Paperclip encrypts them itself unless you connect a vault of your own.
+          Where secret values are kept. Humyla encrypts them itself unless you connect a vault of your own.
         </p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -3847,10 +3847,10 @@ export function ProviderVaultsTab({
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium">Paperclip</span>
+              <span className="text-sm font-medium">Humyla</span>
               {effectiveLocalDefaultId ? null : <Badge variant="secondary">Default</Badge>}
             </div>
-            <p className="text-xs text-muted-foreground">Encrypted and stored by Paperclip. Always available.</p>
+            <p className="text-xs text-muted-foreground">Encrypted and stored by Humyla. Always available.</p>
           </div>
           {secretCounts ? (
             <span className="shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">
@@ -3935,7 +3935,7 @@ function ProviderVaultCard({
           <p className="text-xs text-muted-foreground">
             {config.status === "disabled"
               ? "Secrets can't be stored in or read from this vault while it is disabled."
-              : "Paperclip can't store or read secrets here yet."}
+              : "Humyla can't store or read secrets here yet."}
           </p>
         ) : blockReason ? (
           <div className="flex flex-col gap-1 text-sm text-destructive" role="alert">
@@ -4048,7 +4048,7 @@ function ProviderVaultFields({
           onCheckedChange={(checked) => setField("backupReminderAcknowledged", checked === true)}
         />
         <span>
-          I understand that restoring a backup needs both the database and Paperclip&apos;s encryption key file.
+          I understand that restoring a backup needs both the database and Humyla&apos;s encryption key file.
         </span>
       </label>
     );
@@ -4111,7 +4111,7 @@ function AwsProviderVaultDiscoveryPanel({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Check access</p>
           <p className="text-xs text-muted-foreground">
-            Looks at secret names and tags in this region to confirm Paperclip can reach it and to suggest naming
+            Looks at secret names and tags in this region to confirm Humyla can reach it and to suggest naming
             settings. Values are not read.
           </p>
         </div>
@@ -4160,7 +4160,7 @@ function AwsProviderVaultDiscoveryPanel({
 
       {preview && preview.candidates.length === 0 && !loading ? (
         <p className="text-xs text-muted-foreground">
-          Paperclip reached AWS. There was nothing to suggest, so fill in naming settings yourself if you need them.
+          Humyla reached AWS. There was nothing to suggest, so fill in naming settings yourself if you need them.
         </p>
       ) : null}
 
@@ -4242,7 +4242,7 @@ function AwsProviderVaultDiscoveryError({
             <p className="mt-1 leading-relaxed text-destructive/85">
               {isAccessDenied
                 ? details?.actionableMessage ??
-                  "Discovery needs secretsmanager:ListSecrets in the selected region for the Paperclip server runtime/provider credential path."
+                  "Discovery needs secretsmanager:ListSecrets in the selected region for the Humyla server runtime/provider credential path."
                 : message}
             </p>
           </div>
@@ -4785,7 +4785,7 @@ function SecretDetailsTab({
   const vault = config
     ? `${config.displayName} · ${provider}`
     : secret.provider === "local_encrypted"
-      ? "Paperclip"
+      ? "Humyla"
       : provider;
   const canWriteExternalValue = Boolean(
     secret.externalRef && providers.find((candidate) => candidate.id === secret.provider)?.supportsExternalValueWrites,

@@ -11,6 +11,8 @@ import { useCompany } from "../context/CompanyContext";
 import { queryKeys } from "../lib/queryKeys";
 import { InboxAgentPolicyControl } from "@/components/InboxAgentPolicyControl";
 import { ProductAnalyticsSetting } from "@/components/ProductAnalyticsSetting";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { useTranslation } from "@/i18n";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ function deriveInitials(name: string) {
 }
 
 export function ProfileSettings() {
+  const { t } = useTranslation();
   const { setBreadcrumbs } = useBreadcrumbs();
   const { selectedCompanyId, selectedCompany } = useCompany();
   const queryClient = useQueryClient();
@@ -155,8 +158,8 @@ export function ProfileSettings() {
   const initials = deriveInitials(currentName);
   const isSavingProfile = updateMutation.isPending || uploadAvatarMutation.isPending || removeAvatarMutation.isPending;
   const uploadHint = selectedCompany
-    ? `Stored in Paperclip file storage for ${selectedCompany.name}.`
-    : "Select an organization to upload an avatar into Paperclip storage.";
+    ? `Stored in Humyla file storage for ${selectedCompany.name}.`
+    : "Select an organization to upload an avatar into Humyla storage.";
 
   return (
     <div className="min-w-0 max-w-6xl space-y-6">
@@ -255,7 +258,7 @@ export function ProfileSettings() {
           }}
         >
           <div className="min-w-0 space-y-2">
-            <Label htmlFor="profile-name">Display name</Label>
+            <Label htmlFor="profile-name">{t("profile.displayName")}</Label>
             <Input
               id="profile-name"
               value={name}
@@ -264,12 +267,12 @@ export function ProfileSettings() {
               placeholder="Board"
             />
             <p className="text-xs text-muted-foreground">
-              Shown in the sidebar account footer and comment author surfaces.
+              {t("profile.displayNameHint")}
             </p>
           </div>
 
           <div className="min-w-0 space-y-2">
-            <Label htmlFor="profile-email">Email</Label>
+            <Label htmlFor="profile-email">{t("profile.email")}</Label>
             <Input
               id="profile-email"
               value={sessionQuery.data.user.email ?? ""}
@@ -277,17 +280,27 @@ export function ProfileSettings() {
               disabled
             />
             <p className="text-xs text-muted-foreground">
-              Email is managed by your auth session and is read-only here.
+              {t("profile.emailHint")}
             </p>
           </div>
 
           <div className="md:col-span-2 flex justify-end">
             <Button type="submit" disabled={isSavingProfile || !name.trim()}>
               {updateMutation.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Save className="size-4" />}
-              {updateMutation.isPending ? "Saving..." : "Save profile"}
+              {updateMutation.isPending ? t("profile.saving") : t("profile.saveProfile")}
             </Button>
           </div>
         </form>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card/50 px-4 py-3">
+          <div className="space-y-0.5">
+            <div className="text-sm font-medium text-foreground">{t("language.label")}</div>
+            <p className="text-xs text-muted-foreground">
+              {t("language.description")}
+            </p>
+          </div>
+          <LanguageToggle variant="segmented" />
+        </div>
 
         <InboxAgentPolicyControl companyId={selectedCompanyId} />
 

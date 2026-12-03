@@ -690,7 +690,7 @@ export function LocalProviderLoginInstructions({ adapterType, login, hostedRedir
     {ready ? <>
       <p role="status" className={cn("flex items-center gap-2 text-foreground", ANALYTICS_MASK_CLASS)}><Check className="size-4 shrink-0 text-(--status-task-icon-done)" />{login?.accountLabel ?? provider} is signed in. Click Connect to use this account.</p>
       {!showCommand && <button type="button" className="underline underline-offset-4" onClick={() => browserLogin ? login?.retry() : setShowCommand(true)}>Use a different account</button>}
-    </> : !browserLogin && <p>{isolated ? `Sign in to ${provider} for this connection on the machine running Paperclip. Your existing terminal login stays separate.` : `Connect uses your local ${provider} account on the machine running Paperclip.`}</p>}
+    </> : !browserLogin && <p>{isolated ? `Sign in to ${provider} for this connection on the machine running Humyla. Your existing terminal login stays separate.` : `Connect uses your local ${provider} account on the machine running Humyla.`}</p>}
     {awaitingBrowserSignIn && <p role="status">Preparing browser sign-in…</p>}
     {(submitting || codeSubmitted) && !ready && !needsRetry && <p role="status">Finishing sign-in…</p>}
     {browserLogin && !ready && !submitting && !codeSubmitted && !needsRetry && safeAuthorizationUrl && <ProviderSubscriptionCard

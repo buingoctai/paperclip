@@ -2,16 +2,16 @@ const DEFAULT_OAUTH_FAILURE_MESSAGE = "Authorization did not complete. Try again
 
 const OAUTH_PROVIDER_ERROR_COPY = new Map<string, string>([
   ["invalid_scope", "The provider rejected the requested permissions. Check your OAuth app’s configured scopes and try again."],
-  ["invalid_redirect_uri", "The provider rejected Paperclip’s callback URL. Check that the callback URL in your OAuth app matches Paperclip and try again."],
+  ["invalid_redirect_uri", "The provider rejected Humyla’s callback URL. Check that the callback URL in your OAuth app matches Humyla and try again."],
   ["invalid_client", "The provider rejected this OAuth app’s client credentials. Check your client ID and secret and try again."],
   ["unauthorized_client", "The provider refused to authorize this OAuth app. Check your OAuth app configuration and try again."],
   ["invalid_grant", "The provider rejected the authorization code. Try signing in again."],
   ["invalid_request", "The provider rejected the sign-in request. Check your OAuth app settings and try again."],
-  ["invalid_client_metadata", "The provider rejected Paperclip’s client registration details. Try again or use your own OAuth app."],
-  ["invalid_software_statement", "The provider rejected Paperclip’s client registration details. Try again or use your own OAuth app."],
-  ["unapproved_software_statement", "The provider rejected Paperclip’s client registration details. Try again or use your own OAuth app."],
-  ["unsupported_grant_type", "The provider does not support the OAuth grant Paperclip uses."],
-  ["unsupported_response_type", "The provider does not support the OAuth sign-in flow Paperclip uses."],
+  ["invalid_client_metadata", "The provider rejected Humyla’s client registration details. Try again or use your own OAuth app."],
+  ["invalid_software_statement", "The provider rejected Humyla’s client registration details. Try again or use your own OAuth app."],
+  ["unapproved_software_statement", "The provider rejected Humyla’s client registration details. Try again or use your own OAuth app."],
+  ["unsupported_grant_type", "The provider does not support the OAuth grant Humyla uses."],
+  ["unsupported_response_type", "The provider does not support the OAuth sign-in flow Humyla uses."],
   ["server_error", "The provider reported an internal error. Try again shortly."],
   ["temporarily_unavailable", "The provider is temporarily unavailable. Try again shortly."],
   ["account_selection_required", "The provider requires you to select an account. Try connecting again."],
@@ -48,20 +48,20 @@ export function oauthFailureMessage(code: string | null, providerError?: string 
     case "oauth_state_missing":
       return "The sign-in took too long or was already used. Try again and finish signing in within a few minutes.";
     case "oauth_session_mismatch":
-      return "Sign-in finished in a different Paperclip session. Stay signed in to Paperclip in this browser and try again.";
+      return "Sign-in finished in a different Humyla session. Stay signed in to Humyla in this browser and try again.";
     case "oauth_redirect_origin_unsupported":
-      return "Sign-in returned to a different Paperclip address than the one you started from. Open Paperclip at its usual address and try again.";
+      return "Sign-in returned to a different Humyla address than the one you started from. Open Humyla at its usual address and try again.";
     case "oauth_token_exchange_failed":
     case "oauth_token_endpoint_rejected":
     case "oauth_access_token_missing":
-      return "The provider accepted your sign-in but didn’t give Paperclip access. Try again; if it keeps happening, check that your account or organization allows this app.";
+      return "The provider accepted your sign-in but didn’t give Humyla access. Try again; if it keeps happening, check that your account or organization allows this app.";
     case "oauth_insufficient_scope":
     case "oauth_scope_grant_invalid":
-      return "The provider didn’t grant the access Paperclip asked for. Try again and approve every requested permission.";
+      return "The provider didn’t grant the access Humyla asked for. Try again and approve every requested permission.";
     case "slack_mcp_access_disabled":
       return "Slack MCP access is disabled for this app. Ask the Slack app owner to enable Model Context Protocol under Features → Agents & AI Apps, then try again.";
     case "github_installation_required":
-      return "You signed in, but the Paperclip for GitHub app isn’t installed on any account you can use. Install it and choose at least one repository, then try again. An organization owner may need to approve the install.";
+      return "You signed in, but the Humyla for GitHub app isn’t installed on any account you can use. Install it and choose at least one repository, then try again. An organization owner may need to approve the install.";
     default:
       return DEFAULT_OAUTH_FAILURE_MESSAGE;
   }
@@ -74,7 +74,7 @@ export function oauthCallbackErrorMessage(
 ): string {
   const safeProviderError = allowlistedOAuthProviderError(providerError);
   if (code === "github_installation_required") {
-    return "GitHub access is required. Install Paperclip and grant at least one repository, then try again.";
+    return "GitHub access is required. Install Humyla and grant at least one repository, then try again.";
   }
   const specific = oauthFailureMessage(
     code && code !== "oauth_authorization_denied" ? code : null,

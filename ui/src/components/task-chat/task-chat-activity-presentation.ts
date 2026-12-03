@@ -136,7 +136,7 @@ export function providerActivityPresentation(item: TaskChatProviderActivityItem)
         ?? describes(meaningfulToolDetail(target));
       // People read what a tool did, never its technical name; another
       // server's tools still say where they came from.
-      const source = tool.sourceLabel && tool.sourceLabel !== "Paperclip" ? tool.sourceLabel : undefined;
+      const source = tool.sourceLabel && tool.sourceLabel !== "Humyla" ? tool.sourceLabel : undefined;
       // With a concrete subject the row reads like a settled one: "Read u1.txt",
       // "$ npm test" (TaskChatRunnerActivityGroup's tool rows).
       // Settled rows classify by the name alone (TaskChatRunnerActivityGroup).

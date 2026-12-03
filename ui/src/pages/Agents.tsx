@@ -23,6 +23,7 @@ import { AgentStatusBadge, AgentStatusCapsule } from "../components/StatusBadge"
 import { EntityRow } from "../components/EntityRow";
 import { BuiltInLifecycleChip } from "../components/BuiltInAgentBadges";
 import { EmptyState } from "../components/EmptyState";
+import { useTranslation } from "@/i18n";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { QueryErrorState, useQueryView } from "../components/QueryView";
 import { OrgChart } from "./OrgChart";
@@ -64,8 +65,8 @@ interface EnvironmentDescriptor {
 
 const localEnvironmentDescriptor: EnvironmentDescriptor = {
   label: "Local",
-  detail: "Paperclip host",
-  title: "Local - Paperclip host",
+  detail: "Humyla host",
+  title: "Local - Humyla host",
 };
 
 const loadingEnvironmentDescriptor: EnvironmentDescriptor = {
@@ -132,11 +133,11 @@ function describeEnvironment(
   capabilities?: EnvironmentCapabilities | null,
 ): EnvironmentDescriptor {
   const detail = isPlatformManagedEnvironment(environment)
-    ? "Managed by Paperclip"
+    ? "Managed by Humyla"
     : environment.driver === "sandbox"
       ? `${getSandboxProviderLabel(environment, capabilities)} sandbox provider`
       : environment.driver === "local"
-        ? "Paperclip host"
+        ? "Humyla host"
         : formatEnvironmentDriver(environment.driver);
 
   return {
@@ -202,6 +203,7 @@ export function Agents({ initialView = "list" }: { initialView?: AgentsView } = 
   }), []);
   const [orgControlsContainer, setOrgControlsContainer] = useState<HTMLDivElement | null>(null);
   const agentChat = useAgentChatEnabled();
+  const { t } = useTranslation();
   const { selectedCompanyId } = useCompany();
   const { openNewAgent } = useDialogActions();
   const { setBreadcrumbs } = useBreadcrumbs();
@@ -460,8 +462,8 @@ export function Agents({ initialView = "list" }: { initialView?: AgentsView } = 
       {agents && agents.length === 0 && (
         <EmptyState
           icon={Bot}
-          message="Create your first agent to get started."
-          action="New Agent"
+          message={t("agents.noAgents")}
+          action={t("agents.newAgent")}
           onAction={openNewAgent}
         />
       )}

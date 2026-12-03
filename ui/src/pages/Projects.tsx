@@ -14,6 +14,7 @@ import { MembershipAction } from "../components/MembershipAction";
 import { StarToggle } from "../components/StarToggle";
 import { ArtifactEmptyGraphic } from "@/components/artifacts/v1/ArtifactEmptyGraphic";
 import { EmptyState } from "../components/EmptyState";
+import { useTranslation } from "@/i18n";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { QueryErrorState, useQueryView } from "../components/QueryView";
 import { formatDate, formatNumber, formatProjectBudget, projectUrl } from "../lib/utils";
@@ -71,6 +72,7 @@ function sortProjects(projects: Project[], sortField: ProjectSortField, sortDir:
 }
 
 export function Projects() {
+  const { t } = useTranslation();
   const { selectedCompanyId } = useCompany();
   const workspace = useCoordinatorWorkspaceEnabled();
   const pins = usePinnedNavigation(workspace.enabled && workspace.loaded ? workspace.userId : null);
@@ -154,8 +156,8 @@ export function Projects() {
         <EmptyState
           icon={Hexagon}
           graphic={<ArtifactEmptyGraphic stack />}
-          message="No projects yet."
-          action="Create project"
+          message={t("projects.noProjects")}
+          action={t("projects.newProject")}
           hideActionIcon
           onAction={openNewProject}
         />

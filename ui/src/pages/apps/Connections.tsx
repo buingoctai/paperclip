@@ -183,7 +183,7 @@ export function Connections() {
     },
     onError: (error) => {
       authorization.cancel();
-      pushToast({ title: "Couldn’t reach Paperclip Cloud", body: describeError(error).body, tone: "error" });
+      pushToast({ title: "Couldn’t reach Humyla Cloud", body: describeError(error).body, tone: "error" });
     },
   });
 
@@ -620,10 +620,10 @@ function CloudConnectorEnrollmentBanner({
         <Cloud className="h-5 w-5 text-muted-foreground" />
         <div className="text-sm text-muted-foreground">
           {status?.status === "unreachable"
-            ? "Paperclip couldn’t reach Paperclip Cloud. Managed sign-in will be checked again shortly."
+            ? "Humyla couldn’t reach Humyla Cloud. Managed sign-in will be checked again shortly."
             : status?.status === "misconfigured"
-            ? "Paperclip Cloud settings on this instance are incomplete. Ask your instance administrator to finish them."
-            : "Paperclip Cloud enrollment status is unavailable."}
+            ? "Humyla Cloud settings on this instance are incomplete. Ask your instance administrator to finish them."
+            : "Humyla Cloud enrollment status is unavailable."}
         </div>
       </div>
     );
@@ -633,7 +633,7 @@ function CloudConnectorEnrollmentBanner({
       <Cloud className="h-5 w-5 text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold text-foreground">
-          {status?.status === "pending" ? "Finish Paperclip Cloud enrollment" : "Enable Paperclip-managed sign-in"}
+          {status?.status === "pending" ? "Finish Humyla Cloud enrollment" : "Enable Paperclip-managed sign-in"}
         </div>
         <div className="text-xs text-muted-foreground">
           Confirm this server’s exact address before Cloud can return encrypted Google credentials to it.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { t } from ".";
 import en from "./locales/en.json";
-import { localeMessages } from "./locales";
+import { localeMessages, STRICT_LOCALES } from "./locales";
 import { validateLocaleMessages } from "./locale-validation";
 
 describe("locale validation", () => {
@@ -13,8 +13,12 @@ describe("locale validation", () => {
 
   it("accepts registered locale files", () => {
     expect(Object.keys(localeMessages)).toContain("en");
+    expect(Object.keys(localeMessages)).toContain("vi");
     for (const [locale, messages] of Object.entries(localeMessages)) {
-      expect(validateLocaleMessages(messages), locale).toEqual([]);
+      expect(
+        validateLocaleMessages(messages, undefined, { allowPartial: !STRICT_LOCALES.has(locale) }),
+        locale,
+      ).toEqual([]);
     }
   });
 

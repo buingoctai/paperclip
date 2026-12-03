@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
-const label = "Slack the Paperclip team";
+const label = "Slack the Humyla team";
 
 export function SidebarSlackFeedback({ feedback, className }: {
   feedback: NonNullable<CloudStackPortfolio["slackFeedback"]>;
@@ -26,7 +26,7 @@ export function SidebarSlackFeedback({ feedback, className }: {
         <DialogHeader>
           <DialogTitle>Your private Slack channel</DialogTitle>
           <DialogDescription>
-            {"message" in feedback ? feedback.message : "Open your shared channel to talk with the Paperclip team. If you still need to join, check your organization owner’s inbox for the Slack invitation."}
+            {"message" in feedback ? feedback.message : "Open your shared channel to talk with the Humyla team. If you still need to join, check your organization owner’s inbox for the Slack invitation."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

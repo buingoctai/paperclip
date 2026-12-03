@@ -25,7 +25,7 @@ export function AiConnectionLegacyNotice({
       </h3>
       <p className="text-sm text-muted-foreground">
         {isPreconfiguredHome
-          ? "This agent uses preconfigured host credentials (homeMode: preconfigured), which bypasses Paperclip aiBinding and managedAiConnection. Choose a managed connection and switch off preconfigured home mode to use isolated credentials."
+          ? "This agent uses preconfigured host credentials (homeMode: preconfigured), which bypasses Humyla aiBinding and managedAiConnection. Choose a managed connection and switch off preconfigured home mode to use isolated credentials."
           : `This agent has no runtimeConfig.aiConnection${hasStaticEnvCredential ? " (static credential environment variables are configured)" : ""}, so it falls back to host CLI credentials or environment variables until you choose and test a managed connection.`}
       </p>
       {connectedProviderCount > 0 && (

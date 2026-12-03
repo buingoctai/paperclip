@@ -190,7 +190,7 @@ export function ConnectClientDialog({
                 </button>
               </TooltipTrigger>
               <TooltipContent className={cn("max-w-xs text-xs", ANALYTICS_MASK_CLASS)}>
-                Give this MCP gateway configuration to your tool. It does not give it access to Paperclip or
+                Give this MCP gateway configuration to your tool. It does not give it access to Humyla or
                 skills; it only gateways calls between the client and the tools exposed here.
               </TooltipContent>
             </Tooltip>

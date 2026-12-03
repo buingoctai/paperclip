@@ -25,13 +25,13 @@ export function connectedAppSkillNote(skill: CompanyMcpSkill): string | null {
     case "changed":
       return `${skill.appName} changed this skill. Agents won't use it until you approve the new version.`;
     case "dynamic":
-      return "This skill is generated each time it's used, so Paperclip can't check its content. It isn't offered to agents.";
+      return "This skill is generated each time it's used, so Humyla can't check its content. It isn't offered to agents.";
     case "too_large":
       return "This skill is bigger than apps can rely on (512 files or 16 MiB), so it isn't offered to agents.";
     case "invalid":
       return "This skill's listing doesn't follow the MCP skills format, so it isn't offered to agents.";
     case "verification_failed":
-      return `${skill.appName} sent files that didn't match what it listed, so Paperclip stopped using this skill. Refresh the app to see its current version.`;
+      return `${skill.appName} sent files that didn't match what it listed, so Humyla stopped using this skill. Refresh the app to see its current version.`;
     case "removed":
       return `${skill.appName} no longer offers this skill.`;
     default:

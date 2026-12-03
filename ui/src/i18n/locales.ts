@@ -3,6 +3,7 @@ import type { Resource } from "i18next";
 import { assertValidLocaleMessages } from "./locale-validation";
 
 export const DEFAULT_LOCALE = "en" as const;
+export const STRICT_LOCALES = new Set<string>(["en", "vi"]);
 
 const localeModules = import.meta.glob("./locales/*.json", {
   eager: true,
@@ -25,7 +26,9 @@ if (!(DEFAULT_LOCALE in localeMessages)) {
 
 for (const [locale, messages] of Object.entries(localeMessages)) {
   try {
-    assertValidLocaleMessages(messages);
+    assertValidLocaleMessages(messages, undefined, {
+      allowPartial: !STRICT_LOCALES.has(locale),
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Invalid ${locale} locale messages: ${message}`);

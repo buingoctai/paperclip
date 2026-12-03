@@ -11,6 +11,7 @@ import {
   taskStatusVarDefault,
 } from "../lib/status-colors";
 import { StatusGlyph } from "./StatusGlyph";
+import { useTranslation } from "@/i18n";
 
 /** Inline `--sc` local var pointing a status helper at a base-hue CSS var. */
 function scStyle(cssVar: string): CSSProperties {
@@ -48,14 +49,17 @@ export function StatusBadge({ status, label, className }: { status: string; labe
  * renders as "idle" (alias for dead code).
  */
 export function AgentStatusBadge({ status }: { status: string }) {
+  const { t } = useTranslation();
   const cssVar = agentStatusVar[status] ?? agentStatusVarDefault;
-  const label = status === "active" ? "idle" : status;
+  const normalized = status === "active" ? "idle" : status;
+  const fallback = normalized.replace(/_/g, " ");
+  const label = t(`agents.status.${normalized}`, { defaultValue: fallback });
   return (
     <span
       className="status-chip inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium leading-none whitespace-nowrap shrink-0"
       style={scStyle(cssVar)}
     >
-      {label.replace(/_/g, " ")}
+      {label}
     </span>
   );
 }
@@ -86,8 +90,11 @@ export function AgentStatusCapsule({ status }: { status: string }) {
  * unaffected.
  */
 export function IssueStatusBadge(props: TaskStatusPresentationInput) {
+  const { t } = useTranslation();
   const { glyphStatus, label, ariaLabel } = resolveTaskStatusPresentation(props);
   const cssVar = taskStatusVar[glyphStatus] ?? taskStatusVarDefault;
+  const fallback = sentenceCaseStatus(label.toLowerCase());
+  const translated = t(`issues.status.${glyphStatus}`, { defaultValue: fallback });
   return (
     <span
       className={cn(
@@ -98,7 +105,7 @@ export function IssueStatusBadge(props: TaskStatusPresentationInput) {
       title={ariaLabel === label ? undefined : ariaLabel}
     >
       <StatusGlyph status={glyphStatus} size="sm" />
-      {sentenceCaseStatus(label.toLowerCase())}
+      {translated}
     </span>
   );
 }

@@ -32,19 +32,19 @@ export function storedContentSummary(content: ToolConnectionStoredContent, appNa
     appViews > 0 ? plural(appViews, "app view", "app views") : null,
     runs > 0 ? `the full transcripts of ${plural(runs, "run", "runs")}` : null,
   ].filter((part): part is string => part !== null);
-  if (parts.length === 0) return `Paperclip found no saved data from ${appName}'s tool calls. You can still delete to check again.`;
+  if (parts.length === 0) return `Humyla found no saved data from ${appName}'s tool calls. You can still delete to check again.`;
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
-  return `Paperclip will delete what it saved from ${list} that used ${appName}${runs > 0 ? " or received its results" : ""}.`;
+  return `Humyla will delete what it saved from ${list} that used ${appName}${runs > 0 ? " or received its results" : ""}.`;
 }
 
 export function storedContentStatus(content: ToolConnectionStoredContent): string | null {
   const deletion = content.deletion;
   if (deletion?.status === "pending" && deletion.reason !== "requested") {
-    return "Access to this app ended, so Paperclip is deleting this data automatically. It waits for runs that are still working, and keeps trying until every step succeeds.";
+    return "Access to this app ended, so Humyla is deleting this data automatically. It waits for runs that are still working, and keeps trying until every step succeeds.";
   }
   if (deletion?.status === "pending") {
     return deletion.retrying
-      ? "Deleting was interrupted. Paperclip keeps trying until it finishes."
+      ? "Deleting was interrupted. Humyla keeps trying until it finishes."
       : "Deleting now. You can close this window.";
   }
   if (deletion?.status === "completed" && deletion.completedAt) {
@@ -63,7 +63,7 @@ export function StoredContentDeletionRow({ connectionId, appName }: { connection
       <div>
         <p className="text-sm font-medium text-foreground">Delete data read through this app</p>
         <p className="text-xs text-muted-foreground">
-          Permanently removes the results and run transcripts Paperclip saved from this app's tool calls.
+          Permanently removes the results and run transcripts Humyla saved from this app's tool calls.
         </p>
       </div>
       <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>

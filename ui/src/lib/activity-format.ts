@@ -192,7 +192,7 @@ const ISSUE_ACTIVITY_LABELS: Record<string, string> = {
   "issue.workspace_recovered": "Saved work recovered.",
   "issue.retry_continued_from_saved_work": "Retry continued from saved work.",
   "issue.workspace_recovery_requested": "Requested workspace recovery",
-  "issue.previous_run_files_waiting": "Still working to save the previous run's unsaved files. New runs start once they are saved. Paperclip keeps trying on its own.",
+  "issue.previous_run_files_waiting": "Still working to save the previous run's unsaved files. New runs start once they are saved. Humyla keeps trying on its own.",
   "issue.previous_run_files_lost": "Could not save the previous run's unsaved files because they were already gone. This task continues from its last save.",
   "issue.recovery_action_resolved": "Resolved the recovery action",
   "issue.recovery_action_escalated": "Escalated the recovery action",

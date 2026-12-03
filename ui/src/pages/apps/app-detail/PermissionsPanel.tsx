@@ -538,7 +538,7 @@ const ActionRow = memo(function ActionRow({
                 glance to spot and one click to move. */}
             <span
               className="rounded-md bg-foreground/5 px-1.5 py-px text-xs text-muted-foreground"
-              title={`Paperclip classified this action as ${action.riskLevel}`}
+              title={`Humyla classified this action as ${action.riskLevel}`}
             >
               {action.riskLevel}
             </span>
