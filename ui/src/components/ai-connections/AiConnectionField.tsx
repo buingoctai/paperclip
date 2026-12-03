@@ -176,30 +176,6 @@ export function AiConnectionField({
         onAdopt={() => setAdopting(true)}
       />
     );
-  const selectedAccount = value && value.mode !== "router"
-    ? value.mode === "responsible_user"
-      ? personalDefault
-      : accounts.data?.connections.find((account) => account.id === value.connectionId && account.grantId === value.grantId)
-    : undefined;
-  const effectiveMethod = value && value.mode !== "router"
-    ? (value.mode === "responsible_user" ? (personalDefault?.method ?? value.method) : value.method)
-    : undefined;
-  const runtimeCredentialMechanism = value?.mode === "router"
-    ? "rotated pool credentials"
-    : provider === "anthropic" && effectiveMethod === "subscription"
-      ? "isolated CLAUDE_CODE_OAUTH_TOKEN"
-      : effectiveMethod === "api_key"
-        ? "isolated provider API key"
-        : "isolated managed home";
-  const bindingModeLabel = value?.mode === "router"
-    ? "Pool"
-    : value?.mode === "shared"
-      ? "Company shared"
-      : value?.mode === "delegated"
-        ? "Personal"
-        : value?.mode === "responsible_user"
-          ? "Responsible user’s default"
-          : undefined;
   return (
     <div className="space-y-4">
       {value && value.mode !== "router" && !isAiConnectionCompatibleForSelection(value, adapterType, model) && (
@@ -245,16 +221,10 @@ export function AiConnectionField({
         onReconnect={(!value || value.mode === "responsible_user") && personalDefault && personalDefault.status !== "connected" ? () => openConnection(personalDefault) : undefined}
         onRetry={accountsView.retry}
       />}
-      {homeMode !== "preconfigured" && (
-        value ? (
-          <p role="status" className={cn("rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground", ANALYTICS_MASK_CLASS)}>
-            Managed AI connection ({bindingModeLabel}{selectedAccount ? ` · ${selectedAccount.name}` : ""}) — runtime uses {runtimeCredentialMechanism} (managedAiConnection).
-          </p>
-        ) : (
-          <p role="status" className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-            No managed AI connection bound yet{connectedProviderCount > 0 ? ` (${connectedProviderCount} connected ${AI_PROVIDERS[provider].name} ${connectedProviderCount === 1 ? "account" : "accounts"} available — select one above and save to bind)` : " — falls back to host CLI credentials or static environment variables"}.
-          </p>
-        )
+      {homeMode !== "preconfigured" && !value && (
+        <p role="status" className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+          No managed AI connection bound yet{connectedProviderCount > 0 ? ` (${connectedProviderCount} connected ${AI_PROVIDERS[provider].name} ${connectedProviderCount === 1 ? "account" : "accounts"} available — select one above and save to bind)` : " — falls back to host CLI credentials or static environment variables"}.
+        </p>
       )}
       <Dialog
         open={Boolean(pendingAdoption)}

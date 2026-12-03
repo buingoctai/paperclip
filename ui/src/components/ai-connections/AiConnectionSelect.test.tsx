@@ -179,7 +179,7 @@ it("surfaces preconfiguredHome host-credentials status when homeMode is preconfi
   expect(container.textContent).toContain("bypasses");
 });
 
-it("surfaces managedAiConnection runtime credential status when bound", async () => {
+it("omits managedAiConnection runtime credential status banner when bound", async () => {
   mockAiConnectionsList.mockResolvedValue({
     currentUserId: "user-1",
     canManageConnections: true,
@@ -200,7 +200,8 @@ it("surfaces managedAiConnection runtime credential status when bound", async ()
     value: { provider: "anthropic", method: "subscription", mode: "responsible_user" },
   });
   await vi.waitFor(() => {
-    expect(container.textContent).toContain("Managed AI connection");
+    expect(mockAiConnectionsList).toHaveBeenCalled();
   });
-  expect(container.textContent).toContain("CLAUDE_CODE_OAUTH_TOKEN");
+  expect(container.textContent).not.toContain("Managed AI connection");
+  expect(container.textContent).not.toContain("CLAUDE_CODE_OAUTH_TOKEN");
 });
