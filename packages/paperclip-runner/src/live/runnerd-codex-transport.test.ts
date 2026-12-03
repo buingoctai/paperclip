@@ -6,7 +6,7 @@ import {
 } from "./runner-provider-launch.js";
 import { coldAdmissionTimeoutMs, describeRunnerCommandStall, revertUnattachedRelaunchRotation, RUNNER_MAX_STOPPED_CREDIT_MS, RUNNER_POST_STOP_GRACE_MS, RunnerStallLedger, waitForRunnerCommand } from "./runnerd-codex-transport.js";
 import { configuredEnvironmentProjection } from "../configured-environment.js";
-import { chmod, cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, truncate, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, symlink, truncate, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -2808,6 +2808,25 @@ it.each([false, true])("binds a vendored source server to its pnpm dependency ro
         join(server, "dist/vendor/paperclip-runner/cli/acpx-runtime-sidecar.cjs"), workspace, agent,
       )).toEqual({ root: selfRooted ? server : workspace, manifest: join(server, "package.json") });
     }
+  } finally {
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
+it("binds a vendored source server whose own .pnpm exists but links into the workspace store", async () => {
+  const workspace = await realpath(await mkdtemp(join(tmpdir(), "paperclip-vendored-escape-")));
+  const server = join(workspace, "server");
+  await mkdir(join(workspace, "node_modules/.pnpm/pkg/node_modules/@scope/pkg"), { recursive: true });
+  await mkdir(join(server, "node_modules/.pnpm"), { recursive: true });
+  await mkdir(join(server, "node_modules/@scope"), { recursive: true });
+  await symlink(join(workspace, "node_modules/.pnpm/pkg/node_modules/@scope/pkg"), join(server, "node_modules/@scope/pkg"));
+  await writeFile(join(workspace, "package.json"), JSON.stringify({ name: "paperclip", private: true }));
+  await writeFile(join(workspace, "pnpm-workspace.yaml"), "packages:\n  - server\n");
+  await writeFile(join(server, "package.json"), JSON.stringify({ name: "@paperclipai/server" }));
+  try {
+    expect(runnerdLaunchProfileInternals.acpxProviderPackageAuthority(
+      join(server, "dist/vendor/paperclip-runner/cli/acpx-runtime-sidecar.cjs"), workspace, "claude",
+    )).toEqual({ root: workspace, manifest: join(server, "package.json") });
   } finally {
     await rm(workspace, { recursive: true, force: true });
   }

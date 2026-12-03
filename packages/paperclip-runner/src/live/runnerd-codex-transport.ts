@@ -47,6 +47,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, posix, resolve } from "node:path";
+import { serverLinksEscape } from "../drivers/acpx/installed-provider-authority.js";
 import { fileURLToPath } from "node:url";
 
 import type {
@@ -3641,7 +3642,7 @@ function acpxProviderPackageAuthority(
     // Source/Docker builds share the workspace's pnpm store. Published npm
     // bundles and self-rooted pnpm deployments retain their server authority.
     if ((agent === undefined || !NATIVE_ASSET_ACPX_AGENTS.has(agent)) && basename(serverRoot) === "server" &&
-        !existsSync(resolve(serverRoot, "node_modules/.pnpm")) &&
+        (!existsSync(resolve(serverRoot, "node_modules/.pnpm")) || serverLinksEscape(serverRoot)) &&
         existsSync(resolve(workspaceRoot, "node_modules/.pnpm")) &&
         existsSync(resolve(workspaceRoot, "pnpm-workspace.yaml")) &&
         existsSync(resolve(workspaceRoot, "package.json"))) {

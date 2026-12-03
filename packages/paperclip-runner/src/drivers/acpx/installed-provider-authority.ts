@@ -88,7 +88,7 @@ function adoptPnpmWorkspaceRoot(serverRoot: string): string | undefined {
 }
 
 /** A server node_modules can hold its own .pnpm yet link its packages into the workspace store (Cloud image). */
-function serverLinksEscape(serverRoot: string): boolean {
+export function serverLinksEscape(serverRoot: string): boolean {
   const modules = join(serverRoot, "node_modules");
   try {
     const canonical = realpathSync(modules);
