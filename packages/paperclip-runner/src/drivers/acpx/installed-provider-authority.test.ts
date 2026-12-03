@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, writeFile, symlink, rm, realpath } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, symlink, rm, realpath, rename } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -56,5 +56,97 @@ describe("installed provider authority", () => {
     const f = await fixture();
     await writeFile(f.manifest, contents);
     expect(() => resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toThrow("bounded regular file");
+  });
+
+  async function workspaceFixture() {
+    const ws = await realpath(await mkdtemp(join(tmpdir(), "installed-acpx-workspace-")));
+    roots.push(ws);
+    const serverRoot = join(ws, "server");
+    const directory = join(serverRoot, "dist/vendor/paperclip-runner/drivers/acpx");
+    await mkdir(directory, { recursive: true });
+    const module = join(directory, "installation-integrity.js");
+    await writeFile(module, "export {};\n");
+    const manifest = join(serverRoot, "package.json");
+    await writeFile(manifest, JSON.stringify({ name: "@paperclipai/server" }));
+    await mkdir(join(ws, "node_modules/.pnpm"), { recursive: true });
+    await writeFile(join(ws, "pnpm-workspace.yaml"), "packages:\n  - server\n");
+    await writeFile(join(ws, "package.json"), JSON.stringify({ name: "paperclip", private: true }));
+    return { ws, serverRoot, module, manifest };
+  }
+
+  describe("docker/source pnpm workspace", () => {
+    it("adopts the workspace root while keeping the server manifest", async () => {
+      const f = await workspaceFixture();
+      expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.ws, manifest: f.manifest });
+    });
+
+    it("keeps the server root for self-rooted server installs", async () => {
+      const f = await workspaceFixture();
+      await mkdir(join(f.serverRoot, "node_modules/.pnpm"), { recursive: true });
+      expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.serverRoot, manifest: f.manifest });
+    });
+
+    it("keeps the server root for published npm layouts", async () => {
+      const ws = await realpath(await mkdtemp(join(tmpdir(), "installed-acpx-npm-")));
+      roots.push(ws);
+      const serverRoot = join(ws, "node_modules/@paperclipai/server");
+      const directory = join(serverRoot, "dist/vendor/paperclip-runner/drivers/acpx");
+      await mkdir(directory, { recursive: true });
+      await writeFile(join(directory, "installation-integrity.js"), "export {};\n");
+      await writeFile(join(serverRoot, "package.json"), JSON.stringify({ name: "@paperclipai/server" }));
+      expect(resolveInstalledProviderAuthority(pathToFileURL(join(directory, "installation-integrity.js")).href))
+        .toEqual({ root: serverRoot, manifest: join(serverRoot, "package.json") });
+    });
+
+    it("keeps the server root when workspace markers are absent", async () => {
+      const f = await workspaceFixture();
+      await rm(join(f.ws, "pnpm-workspace.yaml"));
+      expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.serverRoot, manifest: f.manifest });
+    });
+
+    it("fails closed on a symlinked workspace package.json", async () => {
+      const f = await workspaceFixture();
+      await writeFile(join(f.ws, "other.json"), JSON.stringify({ name: "paperclip", private: true }));
+      await rm(join(f.ws, "package.json"));
+      await symlink(join(f.ws, "other.json"), join(f.ws, "package.json"));
+      expect(() => resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toThrow();
+    });
+
+    it("fails closed on a symlinked pnpm-workspace.yaml", async () => {
+      const f = await workspaceFixture();
+      await writeFile(join(f.ws, "other.yaml"), "packages: []\n");
+      await rm(join(f.ws, "pnpm-workspace.yaml"));
+      await symlink(join(f.ws, "other.yaml"), join(f.ws, "pnpm-workspace.yaml"));
+      expect(() => resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toThrow();
+    });
+
+    it("fails closed on a symlinked node_modules/.pnpm", async () => {
+      const f = await workspaceFixture();
+      await mkdir(join(f.ws, "elsewhere"));
+      await rm(join(f.ws, "node_modules/.pnpm"), { recursive: true });
+      await symlink(join(f.ws, "elsewhere"), join(f.ws, "node_modules/.pnpm"));
+      expect(() => resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toThrow();
+    });
+
+    it("fails closed on a symlinked node_modules", async () => {
+      const f = await workspaceFixture();
+      await mkdir(join(f.ws, "real"));
+      await rename(join(f.ws, "node_modules"), join(f.ws, "real/node_modules"));
+      await symlink(join(f.ws, "real/node_modules"), join(f.ws, "node_modules"));
+      expect(() => resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toThrow();
+    });
+
+    it.each(["", " ".repeat(256 * 1024 + 1)])("fails closed on unbounded or empty workspace manifest", async contents => {
+      const f = await workspaceFixture();
+      await writeFile(join(f.ws, "package.json"), contents);
+      expect(() => resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toThrow("bounded regular file");
+    });
+
+    it.each([{ name: "other", private: true }, { name: "paperclip", private: false }, { name: "paperclip" }])(
+      "fails closed on a non-matching workspace manifest %j", async value => {
+        const f = await workspaceFixture();
+        await writeFile(join(f.ws, "package.json"), JSON.stringify(value));
+        expect(() => resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toThrow("workspace");
+      });
   });
 });

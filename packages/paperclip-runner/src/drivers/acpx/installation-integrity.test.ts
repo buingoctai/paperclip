@@ -22,6 +22,8 @@ import { dirname, isAbsolute, join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { pathToFileURL } from "node:url";
+import { resolveInstalledProviderAuthority } from "./installed-provider-authority.js";
 import { resolveQualifiedAcpxProfile } from "./qualified-profiles.js";
 import {
   verifyProvisionedGrokExecutable,
@@ -68,6 +70,35 @@ afterEach(async () => {
 });
 
 describe("ACPX installation integrity", () => {
+  it("resolves Claude provider packages through the Docker pnpm workspace store without a bound provider root", async () => {
+    vi.stubEnv("PAPERCLIP_ACPX_PROVIDER_PACKAGE_ROOT", undefined as unknown as string);
+    delete process.env.PAPERCLIP_ACPX_PROVIDER_PACKAGE_ROOT;
+    const app = await realpath(await mkdtemp(join(tmpdir(), "paperclip-claude-docker-")));
+    temporaryDirectories.push(app);
+    const server = join(app, "server");
+    const verifier = join(server, "dist/vendor/paperclip-runner/drivers/acpx");
+    const store = join(app, "node_modules/.pnpm");
+    const bridgeStore = join(store, "@agentclientprotocol+claude-agent-acp@0.73.0/node_modules/@agentclientprotocol/claude-agent-acp");
+    const sdkStore = join(store, "@anthropic-ai+claude-agent-sdk@0.3.328/node_modules/@anthropic-ai/claude-agent-sdk");
+    await Promise.all([mkdir(verifier, { recursive: true }), mkdir(bridgeStore, { recursive: true }), mkdir(sdkStore, { recursive: true }), mkdir(join(server, "node_modules/@agentclientprotocol"), { recursive: true })]);
+    await Promise.all([
+      writeFile(join(verifier, "installation-integrity.js"), "export {};\n"),
+      writeFile(join(server, "package.json"), JSON.stringify({ name: "@paperclipai/server" })),
+      writeFile(join(app, "package.json"), JSON.stringify({ name: "paperclip", private: true })),
+      writeFile(join(app, "pnpm-workspace.yaml"), "packages:\n  - server\n"),
+      writeFile(join(bridgeStore, "package.json"), JSON.stringify({ name: "@agentclientprotocol/claude-agent-acp", version: "0.73.0" })),
+      writeFile(join(sdkStore, "package.json"), JSON.stringify({ name: "@anthropic-ai/claude-agent-sdk", version: "0.3.328" })),
+    ]);
+    await symlink(bridgeStore, join(server, "node_modules/@agentclientprotocol/claude-agent-acp"));
+    const authority = resolveInstalledProviderAuthority(pathToFileURL(join(verifier, "installation-integrity.js")).href)!;
+    expect(authority).toEqual({ root: app, manifest: join(server, "package.json") });
+    expect(createAcpxPackageJsonResolver(authority.root, authority.manifest)("@agentclientprotocol/claude-agent-acp"))
+      .toBe(await realpath(join(bridgeStore, "package.json")));
+    // The pre-fix server-rooted authority rejected the same symlinked store.
+    expect(() => createAcpxPackageJsonResolver(server, join(server, "package.json"))("@agentclientprotocol/claude-agent-acp"))
+      .toThrow("resolves outside the selected provider root");
+  });
+
   it.each([["linux", "x64"], ["linux", "arm64"], ["darwin", "arm64"], ["darwin", "x64"]] as const)(
     "retains Claude executable admission for a published bundle on %s %s", async (os, cpu) => {
       const parent = await realpath(await mkdtemp(join(tmpdir(), "paperclip-claude-npm-admission-")));
