@@ -86,6 +86,15 @@ describe("installed provider authority", () => {
       expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.serverRoot, manifest: f.manifest });
     });
 
+    it("adopts the workspace root when server node_modules has .pnpm but links into the workspace store", async () => {
+      const f = await workspaceFixture();
+      await mkdir(join(f.serverRoot, "node_modules/.pnpm"), { recursive: true });
+      await mkdir(join(f.ws, "node_modules/.pnpm/pkg/node_modules/@scope/pkg"), { recursive: true });
+      await mkdir(join(f.serverRoot, "node_modules/@scope"), { recursive: true });
+      await symlink(join(f.ws, "node_modules/.pnpm/pkg/node_modules/@scope/pkg"), join(f.serverRoot, "node_modules/@scope/pkg"));
+      expect(resolveInstalledProviderAuthority(pathToFileURL(f.module).href)).toEqual({ root: f.ws, manifest: f.manifest });
+    });
+
     it("keeps the server root for published npm layouts", async () => {
       const ws = await realpath(await mkdtemp(join(tmpdir(), "installed-acpx-npm-")));
       roots.push(ws);

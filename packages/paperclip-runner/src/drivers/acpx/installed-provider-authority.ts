@@ -1,4 +1,4 @@
-import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from "node:fs";
+import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -70,7 +70,7 @@ function requireRealEntry(path: string, kind: "directory" | "file"): void {
 function adoptPnpmWorkspaceRoot(serverRoot: string): string | undefined {
   const workspaceRoot = dirname(serverRoot);
   if (basename(serverRoot) !== "server" || workspaceRoot === serverRoot
-    || existsSync(join(serverRoot, "node_modules/.pnpm"))) return undefined;
+    || (existsSync(join(serverRoot, "node_modules/.pnpm")) && !serverLinksEscape(serverRoot))) return undefined;
   const markers = ["node_modules/.pnpm", "pnpm-workspace.yaml", "package.json"].map(m => join(workspaceRoot, m));
   if (!markers.every(m => existsSync(m) || isSymlink(m))) return undefined;
   if (!isAbsolute(workspaceRoot) || resolve(workspaceRoot) !== workspaceRoot || realpathSync(workspaceRoot) !== workspaceRoot) {
@@ -85,6 +85,25 @@ function adoptPnpmWorkspaceRoot(serverRoot: string): string | undefined {
     }
   });
   return workspaceRoot;
+}
+
+/** A server node_modules can hold its own .pnpm yet link its packages into the workspace store (Cloud image). */
+function serverLinksEscape(serverRoot: string): boolean {
+  const modules = join(serverRoot, "node_modules");
+  try {
+    const canonical = realpathSync(modules);
+    const escapes = (link: string) => {
+      try { return lstatSync(link).isSymbolicLink() && !realpathSync(link).startsWith(canonical + "/"); } catch { return false; }
+    };
+    for (const entry of readdirSync(modules)) {
+      if (entry.startsWith(".")) continue;
+      const path = join(modules, entry);
+      if (entry.startsWith("@") && !lstatSync(path).isSymbolicLink()) {
+        if (readdirSync(path).some(name => escapes(join(path, name)))) return true;
+      } else if (escapes(path)) return true;
+    }
+  } catch { /* unreadable layout keeps the server root */ }
+  return false;
 }
 
 function isSymlink(path: string): boolean {
