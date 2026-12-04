@@ -234,6 +234,7 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
+  --org-accent: var(--primary);
   --collection-filter-active: var(--color-blue-600);
   --collection-filter-badge: var(--color-blue-600);
   --collection-filter-badge-foreground: var(--color-white);
@@ -5931,3 +5932,16 @@ html:has(.design-proposal-theme) .agent-markdown-name-field [data-slot="input"],
 }
 .routine-table { min-width: max-content; }
 .routine-table-grid { display: grid; align-items: center; gap: calc(var(--spacing) * 3); }
+
+[data-org-branded="true"] [data-org-header] {
+  border-bottom: 1px solid color-mix(in oklab, var(--org-accent) 24%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--org-accent) 11%, transparent) 0%,
+    transparent 78%
+  );
+}
+
+[data-org-branded="true"] [data-sidebar-account] {
+  border-top: 1px solid color-mix(in oklab, var(--org-accent) 18%, transparent);
+}

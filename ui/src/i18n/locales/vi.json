@@ -200,6 +200,11 @@
     "testing": "Đang kiểm tra...",
     "model": "Mô hình",
     "refreshModels": "Làm mới danh sách mô hình",
+    "uploadAvatar": "Tải avatar lên",
+    "removeAvatar": "Xóa avatar",
+    "avatarUpdated": "Đã cập nhật avatar Agent",
+    "avatarRemoved": "Đã xóa avatar Agent",
+    "avatarUpdateFailed": "Không thể cập nhật avatar Agent",
     "status": {
       "running": "Đang chạy",
       "idle": "Nhàn rỗi",

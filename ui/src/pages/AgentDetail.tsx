@@ -108,7 +108,11 @@ import {
   Gauge,
   Pencil,
   Trash2,
+  Camera,
+  X,
 } from "lucide-react";
+import { readAgentAvatarBase64 } from "@/lib/agent-avatar-upload";
+import { useTranslation } from "@/i18n";
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
@@ -410,6 +414,51 @@ export function AgentDetail() {
     if (!prepareAgentNavigation()) return;
     navigate(`/agents/${canonicalAgentRef || routeAgentRef}/${next}`);
   }, [canonicalAgentRef, navigate, prepareAgentNavigation, routeAgentRef]);
+  const { t } = useTranslation();
+  const { pushToast } = useToastActions();
+  const avatarUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const avatarMutation = useMutation({
+    mutationFn: async (imageBase64: string | null) => {
+      if (!resolvedCompanyId || !agent?.id) throw new Error("Agent not loaded");
+      return agentsApi.setAvatar(resolvedCompanyId, agent.id, imageBase64);
+    },
+    onSuccess: (result, imageBase64) => {
+      if (resolvedAgentId) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.agents.detail(resolvedAgentId) });
+      }
+      void queryClient.invalidateQueries({ queryKey: queryKeys.agents.detail(routeAgentRef) });
+      if (resolvedCompanyId) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.agents.list(resolvedCompanyId) });
+      }
+      pushToast({
+        title: imageBase64 ? t("agents.avatarUpdated") : t("agents.avatarRemoved"),
+        tone: "success",
+      });
+      return result;
+    },
+    onError: (err) => {
+      pushToast({
+        title: t("agents.avatarUpdateFailed"),
+        body: describeError(err).body,
+        tone: "error",
+      });
+    },
+  });
+  const handleAvatarFileChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.currentTarget.value = "";
+    if (!file) return;
+    try {
+      const base64 = await readAgentAvatarBase64(file);
+      avatarMutation.mutate(base64);
+    } catch (err) {
+      pushToast({
+        title: t("agents.avatarUpdateFailed"),
+        body: err instanceof Error ? err.message : String(err),
+        tone: "error",
+      });
+    }
+  }, [avatarMutation, pushToast, t]);
   const agentLookupRef = agent?.id ?? routeAgentRef;
   const resolvedAgentId = agent?.id ?? null;
   const { data: boardAccess } = useQuery({
@@ -861,8 +910,43 @@ export function AgentDetail() {
       ) : null}
       {/* Header */}
       <header className="agent-character-header flex items-center gap-2">
-        <div role="img" aria-label={`${agent.name} avatar`} className="shrink-0">
+        <div role="img" aria-label={`${agent.name} avatar`} className="group/agent-avatar relative shrink-0">
           <AgentCharacter agent={agent} state={characterStateForAgent(currentAgent.status) === "rest" ? "idle" : characterStateForAgent(currentAgent.status)} size={128} className="agent-header-character" trackingScope="page" followCursor />
+          {resolvedCompanyId && !["terminated", "pending_approval"].includes(currentAgent.status) ? (
+            <>
+              <input
+                ref={avatarUploadInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                onChange={(event) => void handleAvatarFileChange(event)}
+              />
+              <div className="absolute right-1 bottom-1 flex items-center gap-1 opacity-0 transition-opacity group-hover/agent-avatar:opacity-100 group-focus-within/agent-avatar:opacity-100">
+                <button
+                  type="button"
+                  disabled={avatarMutation.isPending}
+                  onClick={() => avatarUploadInputRef.current?.click()}
+                  title={t("agents.uploadAvatar")}
+                  aria-label={t("agents.uploadAvatar")}
+                  className="flex size-7 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-sm transition-colors hover:bg-accent disabled:opacity-50"
+                >
+                  <Camera className="size-3.5" />
+                </button>
+                {agent.appearance?.customAvatarAssetId ? (
+                  <button
+                    type="button"
+                    disabled={avatarMutation.isPending}
+                    onClick={() => avatarMutation.mutate(null)}
+                    title={t("agents.removeAvatar")}
+                    aria-label={t("agents.removeAvatar")}
+                    className="flex size-7 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-sm transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : null}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">

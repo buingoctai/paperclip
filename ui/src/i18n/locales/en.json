@@ -200,6 +200,11 @@
     "testing": "Testing...",
     "model": "Model",
     "refreshModels": "Refresh models",
+    "uploadAvatar": "Upload avatar",
+    "removeAvatar": "Remove avatar",
+    "avatarUpdated": "Agent avatar updated",
+    "avatarRemoved": "Agent avatar removed",
+    "avatarUpdateFailed": "Failed to update agent avatar",
     "status": {
       "running": "Running",
       "idle": "Idle",

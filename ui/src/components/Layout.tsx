@@ -2,6 +2,7 @@ import { CoordinatorPresentation } from "./coordinator/CoordinatorPresentation";
 import { CoordinatorChatReferencesProvider } from "./coordinator/CoordinatorChatReferences";
 import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceEnabled";
 import { useBrowserTimeZoneSync } from "@/hooks/useBrowserTimeZoneSync";
+import { useOrgLogoAccent } from "@/lib/org-logo-accent";
 import { useDesignSandbox } from "@/context/DesignSandboxContext";
 import { DesignSandboxSidebar } from "./DesignSandboxSidebar";
 import { BoardDialogs } from "./BoardDialogs";
@@ -123,6 +124,7 @@ export function Layout({ sidebarSections }: { sidebarSections?: ReactNode }) {
   const { enabled: classicStreamlinedUiEnabled } = useStreamlinedUiEnabled();
   const { enabled: coordinatorWorkspaceEnabled, userId: workspacePreferenceUserId } = useCoordinatorWorkspaceEnabled();
   useBrowserTimeZoneSync(selectedCompanyId, workspacePreferenceUserId);
+  useOrgLogoAccent(selectedCompany?.logoUrl);
   const streamlinedUiEnabled = classicStreamlinedUiEnabled || coordinatorWorkspaceEnabled;
   const shellRoute = classifyShellRoute(location.pathname, companyPrefix);
   const isCompanySettingsRoute = shellRoute.builtInContextualSurface === "settings";

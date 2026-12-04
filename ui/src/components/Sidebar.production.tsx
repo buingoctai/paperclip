@@ -123,7 +123,7 @@ export function Sidebar() {
           the header's spare width goes to the workspace/organization name,
           which is the user's orientation anchor and truncates otherwise.
           Search is the first nav item below instead. */}
-      <div className="flex items-center gap-1 px-3 h-12 shrink-0">
+      <div data-org-header="" className="flex items-center gap-1 px-3 h-12 shrink-0">
         <SidebarCompanyMenu />
       </div>
 
