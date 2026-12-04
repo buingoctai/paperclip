@@ -87,6 +87,7 @@
     "workspaces": "Workspaces",
     "org": "Org",
     "organization": "Organization",
+    "company": "Company",
     "agents": "Agents",
     "skills": "Skills",
     "plugins": "Plugins",
@@ -98,6 +99,7 @@
     "settings": "Settings",
     "more": "More",
     "recents": "Recents",
+    "recentTasks": "Recent Tasks",
     "approvals": "Approvals",
     "unread": "unread",
     "unreadChats": "unread chats"
@@ -220,6 +222,10 @@
     "comments": "Comments",
     "attachments": "Attachments",
     "subtasks": "Subtasks",
+    "selectOrg": "Select an organization to view tasks.",
+    "selectCompany": "Select a company to view tasks.",
+    "signInArchived": "Sign in to view archived tasks.",
+    "loadingArchived": "Loading archived tasks…",
     "status": {
       "backlog": "Backlog",
       "todo": "Todo",
@@ -236,13 +242,62 @@
       "low": "Low"
     }
   },
+  "recentTasks": {
+    "idle": "Idle",
+    "rename": "Rename",
+    "archive": "Archive",
+    "pauseRestart": "Pause/Restart",
+    "renameTitle": "Rename task",
+    "renameDescription": "Choose a short, clear name for this task.",
+    "taskName": "Task name"
+  },
   "projects": {
     "title": "Projects",
     "newProject": "New Project",
     "noProjects": "No projects yet.",
     "workspaces": "Workspaces",
     "overview": "Overview",
-    "tasks": "Tasks"
+    "tasks": "Tasks",
+    "configuration": "Configuration",
+    "budget": "Budget",
+    "pluginOperations": "Plugin operations",
+    "namePlaceholder": "Project name",
+    "descriptionPlaceholder": "Add a description...",
+    "noDescription": "No description",
+    "visibility": "Visibility",
+    "private": "Private",
+    "openToCompany": "Open to company",
+    "privateHint": "Only access members can discover this project. Tasks shared directly remain readable on their own.",
+    "openHint": "Everyone in the company can discover this project. Individually private tasks keep their own access rules.",
+    "openConfirmTitle": "Open this project to the company?",
+    "openConfirmBody": "Everyone in the company will be able to discover this project. Its private tasks stay private. Members who only have access through this project will lose access to those tasks. Share tasks directly first if you want them to keep access.",
+    "keepPrivate": "Keep private",
+    "decisionOwner": "Decision owner",
+    "companyDefault": "Company default",
+    "decisionOwnerHint": "A Needs You card on this project's work that names no person goes to this user's For you list.",
+    "sourceRepos": "Source repos",
+    "addGithubRepo": "Add GitHub repo",
+    "addAnotherRepo": "Add another repo",
+    "connectGithubToPick": "Connect GitHub to pick a repo",
+    "connectGithubToPickDesc": "Choose from repos you can access through your GitHub connections.",
+    "connectGithub": "Connect GitHub",
+    "availableGithubRepos": "Available GitHub repos",
+    "searchGithubRepos": "Search GitHub repos…",
+    "loadingGithubRepos": "Loading GitHub repos…",
+    "reposLoadError": "Couldn’t load GitHub repos. Try again.",
+    "reposEmpty": "No repos available. Connect an account with repo access.",
+    "reposNoMatch": "No matching repos. Try another search or connection.",
+    "connectAnotherGithub": "Connect another GitHub account",
+    "allGithubConnections": "All GitHub connections you can use.",
+    "changesSaved": "Changes saved",
+    "discardChanges": "Discard changes",
+    "saveChanges": "Save changes",
+    "githubAuthTitle": "Background GitHub authorization",
+    "githubAuthDesc": "Allow this project’s workspace provider to use your GitHub Connector for repository provisioning and maintenance until revoked. This shares the Connector credential with the provider using its existing GitHub permissions. Project repository editors can add repositories covered by this connection. Manage repository access in the GitHub connection. Task runs continue to use their own identity.",
+    "authorized": "Authorized:",
+    "selectGithubAccount": "Select your GitHub account",
+    "authorizeProject": "Authorize project",
+    "revokeAuthorization": "Revoke"
   },
   "inbox": {
     "title": "Inbox",
@@ -290,5 +345,35 @@
     "instanceSettings": "Instance Settings",
     "instanceAccess": "Instance Access",
     "experimental": "Experimental"
+  },
+  "artifacts": {
+    "title": "Artifacts",
+    "selectOrg": "Select an organization to view artifacts.",
+    "allStacks": "All stacks",
+    "emptyStacksSearch": "No artifact stacks match this search.",
+    "emptyStacks": "No artifact stacks yet.",
+    "emptySearch": "No artifacts match this search.",
+    "emptyStackFiltered": "No artifacts in this stack match the current filters.",
+    "empty": "No artifacts yet. Outputs attached to tasks will appear here.",
+    "emptyType": "No artifacts of this type yet."
+  },
+  "goals": {
+    "title": "Goals",
+    "selectOrg": "Select an organization to view goals.",
+    "noGoals": "No goals yet.",
+    "addGoal": "Add Goal",
+    "newGoal": "New Goal"
+  },
+  "orgChart": {
+    "selectOrg": "Select an organization to view the org chart.",
+    "noHierarchy": "No organizational hierarchy defined."
+  },
+  "routines": {
+    "title": "Routines",
+    "selectOrg": "Select an organization to view routines.",
+    "subtitle": "Recurring work definitions that materialize into auditable execution tasks.",
+    "createRoutine": "Create routine",
+    "newRoutine": "New routine",
+    "noActive": "No active routines."
   }
 }

@@ -70,7 +70,7 @@
   },
   "nav": {
     "newTask": "Tác vụ mới",
-    "chat": "Trò chuyện",
+    "chat": "Chat",
     "tasks": "Tác vụ",
     "inbox": "Hộp thư",
     "dashboard": "Tổng quan",
@@ -87,7 +87,8 @@
     "workspaces": "Không gian làm việc",
     "org": "Tổ chức",
     "organization": "Tổ chức",
-    "agents": "Tác tử",
+    "company": "Tổ chức",
+    "agents": "Agents",
     "skills": "Kỹ năng",
     "plugins": "Tiện ích mở rộng",
     "audit": "Nhật ký kiểm tra",
@@ -98,9 +99,10 @@
     "settings": "Cài đặt",
     "more": "Thêm",
     "recents": "Gần đây",
+    "recentTasks": "Tác vụ gần đây",
     "approvals": "Phê duyệt",
     "unread": "chưa đọc",
-    "unreadChats": "cuộc trò chuyện chưa đọc"
+    "unreadChats": "Chat chưa đọc"
   },
   "accountMenu": {
     "profileSettings": "Cài đặt hồ sơ",
@@ -167,21 +169,21 @@
   },
   "dashboard": {
     "title": "Tổng quan",
-    "activeAgents": "Tác tử đang bật",
+    "activeAgents": "Agents đang bật",
     "tasksInProgress": "Tác vụ đang thực hiện",
     "monthSpend": "Chi tiêu tháng này",
     "pendingApprovals": "Chờ phê duyệt",
     "recentActivity": "Hoạt động gần đây",
     "recentTasks": "Tác vụ gần đây",
     "noCompanySelected": "Chưa chọn tổ chức nào.",
-    "createFirstAgent": "Tạo tác tử đầu tiên",
+    "createFirstAgent": "Tạo Agent đầu tiên",
     "createFirstTask": "Tạo tác vụ đầu tiên"
   },
   "agents": {
-    "title": "Tác tử",
-    "newAgent": "Tác tử mới",
-    "searchPlaceholder": "Tìm kiếm tác tử...",
-    "noAgents": "Chưa có tác tử nào.",
+    "title": "Agents",
+    "newAgent": "Agent mới",
+    "searchPlaceholder": "Tìm kiếm Agent...",
+    "noAgents": "Chưa có Agent nào.",
     "overview": "Tổng quan",
     "identity": "Danh tính",
     "harnessRuntime": "Môi trường thực thi",
@@ -192,7 +194,7 @@
     "runs": "Lượt chạy",
     "costs": "Chi phí",
     "budgets": "Ngân sách",
-    "chat": "Trò chuyện",
+    "chat": "Chat",
     "newTask": "Tác vụ mới",
     "runTest": "Chạy kiểm tra",
     "testing": "Đang kiểm tra...",
@@ -220,6 +222,10 @@
     "comments": "Bình luận",
     "attachments": "Tệp đính kèm",
     "subtasks": "Tác vụ con",
+    "selectOrg": "Chọn tổ chức để xem tác vụ.",
+    "selectCompany": "Chọn công ty để xem tác vụ.",
+    "signInArchived": "Đăng nhập để xem tác vụ đã lưu trữ.",
+    "loadingArchived": "Đang tải tác vụ đã lưu trữ…",
     "status": {
       "backlog": "Tồn đọng",
       "todo": "Cần làm",
@@ -236,13 +242,62 @@
       "low": "Thấp"
     }
   },
+  "recentTasks": {
+    "idle": "Chờ",
+    "rename": "Đổi tên",
+    "archive": "Lưu trữ",
+    "pauseRestart": "Tạm dừng/Khởi động lại",
+    "renameTitle": "Đổi tên tác vụ",
+    "renameDescription": "Chọn tên ngắn gọn, rõ ràng cho tác vụ này.",
+    "taskName": "Tên tác vụ"
+  },
   "projects": {
     "title": "Dự án",
     "newProject": "Dự án mới",
     "noProjects": "Chưa có dự án nào.",
     "workspaces": "Không gian làm việc",
     "overview": "Tổng quan",
-    "tasks": "Tác vụ"
+    "tasks": "Tác vụ",
+    "configuration": "Cấu hình",
+    "budget": "Ngân sách",
+    "pluginOperations": "Thao tác Plugin",
+    "namePlaceholder": "Tên dự án",
+    "descriptionPlaceholder": "Thêm mô tả...",
+    "noDescription": "Không có mô tả",
+    "visibility": "Hiển thị",
+    "private": "Riêng tư",
+    "openToCompany": "Mở cho toàn tổ chức",
+    "privateHint": "Chỉ thành viên được cấp quyền mới thấy dự án này. Các tác vụ được chia sẻ trực tiếp vẫn đọc được riêng.",
+    "openHint": "Mọi người trong tổ chức đều thấy dự án này. Các tác vụ riêng tư vẫn giữ quyền truy cập riêng.",
+    "openConfirmTitle": "Mở dự án này cho toàn tổ chức?",
+    "openConfirmBody": "Mọi người trong tổ chức sẽ thấy dự án này. Các tác vụ riêng tư vẫn giữ nguyên quyền riêng tư. Thành viên chỉ có quyền qua dự án sẽ mất quyền vào các tác vụ đó. Hãy chia sẻ trực tiếp tác vụ trước nếu muốn họ giữ quyền.",
+    "keepPrivate": "Giữ riêng tư",
+    "decisionOwner": "Người phụ trách quyết định",
+    "companyDefault": "Mặc định tổ chức",
+    "decisionOwnerHint": "Thẻ Needs You trên công việc của dự án không chỉ định người sẽ chuyển vào danh sách Dành cho bạn của người này.",
+    "sourceRepos": "Kho mã nguồn",
+    "addGithubRepo": "Thêm GitHub repo",
+    "addAnotherRepo": "Thêm repo khác",
+    "connectGithubToPick": "Kết nối GitHub để chọn repo",
+    "connectGithubToPickDesc": "Chọn từ các repo bạn có quyền truy cập qua kết nối GitHub.",
+    "connectGithub": "Kết nối GitHub",
+    "availableGithubRepos": "GitHub repos khả dụng",
+    "searchGithubRepos": "Tìm GitHub repos…",
+    "loadingGithubRepos": "Đang tải GitHub repos…",
+    "reposLoadError": "Không thể tải GitHub repos. Thử lại.",
+    "reposEmpty": "Không có repo nào. Hãy kết nối tài khoản có quyền truy cập repo.",
+    "reposNoMatch": "Không có repo phù hợp. Thử tìm kiếm hoặc kết nối khác.",
+    "connectAnotherGithub": "Kết nối tài khoản GitHub khác",
+    "allGithubConnections": "Tất cả kết nối GitHub bạn có thể dùng.",
+    "changesSaved": "Đã lưu thay đổi",
+    "discardChanges": "Hủy thay đổi",
+    "saveChanges": "Lưu thay đổi",
+    "githubAuthTitle": "Ủy quyền GitHub nền",
+    "githubAuthDesc": "Cho phép workspace provider của dự án dùng GitHub Connector của bạn để khởi tạo và bảo trì repo cho đến khi thu hồi. Quyền này chia sẻ thông tin kết nối theo quyền GitHub hiện có. Người chỉnh sửa repo có thể thêm repo thuộc kết nối này. Các lượt chạy tác vụ vẫn dùng danh tính riêng.",
+    "authorized": "Đã ủy quyền:",
+    "selectGithubAccount": "Chọn tài khoản GitHub",
+    "authorizeProject": "Ủy quyền dự án",
+    "revokeAuthorization": "Thu hồi"
   },
   "inbox": {
     "title": "Hộp thư",
@@ -266,7 +321,7 @@
   "costs": {
     "title": "Chi phí",
     "totalSpend": "Tổng chi tiêu",
-    "byAgent": "Theo tác tử",
+    "byAgent": "Theo Agent",
     "byProject": "Theo dự án",
     "noCosts": "Chưa có dữ liệu chi phí."
   },
@@ -290,5 +345,35 @@
     "instanceSettings": "Cài đặt hệ thống",
     "instanceAccess": "Quyền truy cập hệ thống",
     "experimental": "Thử nghiệm"
+  },
+  "artifacts": {
+    "title": "Tài nguyên tạo ra",
+    "selectOrg": "Chọn tổ chức để xem tài nguyên.",
+    "allStacks": "Tất cả nhóm",
+    "emptyStacksSearch": "Không có nhóm tài nguyên nào khớp tìm kiếm.",
+    "emptyStacks": "Chưa có nhóm tài nguyên nào.",
+    "emptySearch": "Không có tài nguyên nào khớp tìm kiếm.",
+    "emptyStackFiltered": "Không có tài nguyên nào trong nhóm khớp bộ lọc.",
+    "empty": "Chưa có tài nguyên nào. Kết quả đính kèm tác vụ sẽ hiện ở đây.",
+    "emptyType": "Chưa có tài nguyên thuộc loại này."
+  },
+  "goals": {
+    "title": "Mục tiêu",
+    "selectOrg": "Chọn tổ chức để xem mục tiêu.",
+    "noGoals": "Chưa có mục tiêu nào.",
+    "addGoal": "Thêm mục tiêu",
+    "newGoal": "Mục tiêu mới"
+  },
+  "orgChart": {
+    "selectOrg": "Chọn tổ chức để xem sơ đồ tổ chức.",
+    "noHierarchy": "Chưa có sơ đồ phân cấp tổ chức."
+  },
+  "routines": {
+    "title": "Quy trình định kỳ",
+    "selectOrg": "Chọn tổ chức để xem quy trình định kỳ.",
+    "subtitle": "Công việc lặp lại tự động tạo thành các tác vụ thực thi có thể kiểm tra.",
+    "createRoutine": "Tạo quy trình",
+    "newRoutine": "Quy trình mới",
+    "noActive": "Không có quy trình định kỳ nào đang bật."
   }
 }

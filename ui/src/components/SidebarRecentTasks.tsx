@@ -34,6 +34,7 @@ import { SidebarSection } from "./SidebarSection";
 import { RecentTaskNavItem } from "./RecentTaskNavItem";
 import { useLocation } from "@/lib/router";
 import { taskStatusIconProps } from "@/lib/task-status-presentation";
+import { useTranslation } from "@/i18n";
 
 const RECENT_TASK_MENU_ITEM_CLASS =
   "h-(--profile-popover-row-height) gap-(--profile-popover-row-gap) rounded-lg px-2.5 py-0 text-(length:--text-compact) font-medium leading-(--profile-popover-label-line-height) focus:bg-accent/50 focus:text-foreground";
@@ -102,6 +103,7 @@ function RecentTasksList({
   liveIssueIds: ReadonlySet<string>;
 }) {
   const { entries, storageKey } = useRecentTasks({ companyId, userId });
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
   const toastActions = useOptionalToastActions();
@@ -252,7 +254,7 @@ function RecentTasksList({
       label={entry.title}
       iconNode={entry.displayStatus === "monitoring" && !liveIssueIds.has(entry.id) ? <StatusIcon {...taskStatusIconProps(entry)} /> : undefined}
       trailing={entry.status === "in_review" && entry.externalConversationState === "waiting"
-        ? <span className="text-xs text-muted-foreground">Idle</span> : undefined}
+        ? <span className="text-xs text-muted-foreground">{t("recentTasks.idle")}</span> : undefined}
       className="sidebar-action-link pointer-coarse:pr-8"
       liveCount={liveIssueIds.has(entry.id) ? 1 : undefined}
     />
@@ -278,7 +280,7 @@ function RecentTasksList({
           onSelect={() => beginRename(entry)}
         >
           <Pencil aria-hidden="true" />
-          Rename
+          {t("recentTasks.rename")}
         </DropdownMenuItem>
         <DropdownMenuItem
           className={RECENT_TASK_MENU_ITEM_CLASS}
@@ -286,7 +288,7 @@ function RecentTasksList({
           onSelect={() => void archiveTask(entry)}
         >
           <Archive aria-hidden="true" />
-          Archive
+          {t("recentTasks.archive")}
         </DropdownMenuItem>
         <DropdownMenuItem
           className={RECENT_TASK_MENU_ITEM_CLASS}
@@ -294,7 +296,7 @@ function RecentTasksList({
           onSelect={() => void toggleTaskPause(entry)}
         >
           <RefreshCw aria-hidden="true" />
-          Pause/Restart
+          {t("recentTasks.pauseRestart")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -303,7 +305,7 @@ function RecentTasksList({
 
   return (
     <>
-      <SidebarSection label="Recent Tasks">
+      <SidebarSection label={t("nav.recentTasks")}>
         {entries.map(renderTaskRow)}
       </SidebarSection>
 
@@ -316,12 +318,12 @@ function RecentTasksList({
         <DialogContent className="sm:max-w-md">
           <form className="grid gap-4" onSubmit={(event) => void submitRename(event)}>
             <DialogHeader>
-              <DialogTitle>Rename task</DialogTitle>
-              <DialogDescription>Choose a short, clear name for this task.</DialogDescription>
+              <DialogTitle>{t("recentTasks.renameTitle")}</DialogTitle>
+              <DialogDescription>{t("recentTasks.renameDescription")}</DialogDescription>
             </DialogHeader>
             <Input
               autoFocus
-              aria-label="Task name"
+              aria-label={t("recentTasks.taskName")}
               value={renameValue}
               disabled={pendingAction === "rename"}
               onChange={(event) => setRenameValue(event.target.value)}
@@ -333,13 +335,13 @@ function RecentTasksList({
                 disabled={pendingAction === "rename"}
                 onClick={() => setRenameEntry(null)}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 type="submit"
                 disabled={pendingAction === "rename" || !renameValue.trim()}
               >
-                {pendingAction === "rename" ? "Saving..." : "Save"}
+                {pendingAction === "rename" ? t("common.saving") : t("common.save")}
               </Button>
             </DialogFooter>
           </form>

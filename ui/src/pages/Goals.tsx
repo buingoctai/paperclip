@@ -11,15 +11,17 @@ import { PageSkeleton } from "../components/PageSkeleton";
 import { QueryErrorState, useQueryView } from "../components/QueryView";
 import { Button } from "@/components/ui/button";
 import { Target, Plus } from "lucide-react";
+import { useTranslation } from "@/i18n";
 
 export function Goals() {
+  const { t } = useTranslation();
   const { selectedCompanyId } = useCompany();
   const { openNewGoal } = useDialogActions();
   const { setBreadcrumbs } = useBreadcrumbs();
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Goals" }]);
-  }, [setBreadcrumbs]);
+    setBreadcrumbs([{ label: t("goals.title") }]);
+  }, [setBreadcrumbs, t]);
 
   const goalsQuery = useQuery({
     queryKey: queryKeys.goals.list(selectedCompanyId!),
@@ -30,7 +32,7 @@ export function Goals() {
   const goalsView = useQueryView(goalsQuery);
 
   if (!selectedCompanyId) {
-    return <EmptyState placement="upper" icon={Target} message="Select an organization to view goals." />;
+    return <EmptyState placement="upper" icon={Target} message={t("goals.selectOrg")} />;
   }
 
   // Keep a loaded list on screen through a failed refetch; only a real
@@ -55,8 +57,8 @@ export function Goals() {
       {goals && goals.length === 0 && (
         <EmptyState placement="upper"
           icon={Target}
-          message="No goals yet."
-          action="Add Goal"
+          message={t("goals.noGoals")}
+          action={t("goals.addGoal")}
           onAction={() => openNewGoal()}
         />
       )}
@@ -66,7 +68,7 @@ export function Goals() {
           <div className="flex items-center justify-start">
             <Button size="sm" variant="outline" onClick={() => openNewGoal()}>
               <Plus className="h-3.5 w-3.5 mr-1.5" />
-              New Goal
+              {t("goals.newGoal")}
             </Button>
           </div>
           <GoalTree goals={goals} goalLink={(goal) => `/goals/${goal.id}`} />

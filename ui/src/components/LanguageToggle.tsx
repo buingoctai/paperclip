@@ -1,6 +1,7 @@
 import { Globe } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { setUiLocale, type UiLocale, useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -64,44 +65,51 @@ export function LanguageToggle({ className, variant = "icon", onAfterToggle }: L
 
   if (variant === "compact-menu-action") {
     return (
-      <button
-        type="button"
+      <div
         className={cn(
           "flex h-(--profile-popover-row-height) w-full items-center gap-(--profile-popover-row-gap) rounded-lg px-2.5 text-left text-(length:--text-compact) font-medium leading-(--profile-popover-label-line-height) text-foreground transition-colors hover:bg-accent",
           className,
         )}
-        onClick={handleToggle}
-        aria-label={label}
       >
         <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
           <Globe className="size-4" />
         </span>
-        <span className="min-w-0 flex-1 truncate">{label}</span>
-      </button>
+        <span className="min-w-0 flex-1 truncate">{t("language.label", { defaultValue: "Language" })}</span>
+        <span className="shrink-0 text-xs font-normal text-muted-foreground">{shortText}</span>
+        <ToggleSwitch
+          checked={current === "vi"}
+          onCheckedChange={(checked) => handleSelect(checked ? "vi" : "en")}
+          aria-label={label}
+        />
+      </div>
     );
   }
 
   if (variant === "menu-action") {
     return (
-      <button
-        type="button"
+      <div
         className={cn(
-          "flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-accent/60",
+          "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-accent/60",
           className,
         )}
-        onClick={handleToggle}
-        aria-label={label}
       >
-        <span className="mt-0.5 rounded-lg border border-border bg-background/70 p-2 text-muted-foreground">
+        <span className="rounded-lg border border-border bg-background/70 p-2 text-muted-foreground">
           <Globe className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-foreground">{label}</span>
+          <span className="block text-sm font-medium text-foreground">
+            {t("language.label", { defaultValue: "Language" })} ({current === "vi" ? "Tiếng Việt" : "English"})
+          </span>
           <span className="block text-xs text-muted-foreground">
             {t("language.menuDescription", { defaultValue: "Switch interface language between English and Tiếng Việt." })}
           </span>
         </span>
-      </button>
+        <ToggleSwitch
+          checked={current === "vi"}
+          onCheckedChange={(checked) => handleSelect(checked ? "vi" : "en")}
+          aria-label={label}
+        />
+      </div>
     );
   }
 
