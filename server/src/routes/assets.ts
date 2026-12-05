@@ -24,6 +24,22 @@ const ALLOWED_COMPANY_LOGO_CONTENT_TYPES = new Set([
   SVG_CONTENT_TYPE,
 ]);
 
+const IMMUTABLE_IMAGE_NAMESPACES = new Set(["agent-avatars", "companies"]);
+
+/**
+ * Custom agent avatars and company logos receive a fresh asset UUID per upload
+ * and are company-scoped, so browsers can cache them privately without
+ * re-fetching on every navigation. Other assets stay `no-store`.
+ */
+function assetContentCacheControl(objectKey: string, inlineSafe: boolean, mediaType: string): string {
+  const parts = objectKey.split("/");
+  const namespace = parts[1] === "assets" ? parts[2] : parts[1];
+  if (inlineSafe && mediaType.startsWith("image/") && namespace && IMMUTABLE_IMAGE_NAMESPACES.has(namespace)) {
+    return "private, max-age=31536000, immutable";
+  }
+  return "private, no-store";
+}
+
 function sanitizeSvgBuffer(input: Buffer): Buffer | null {
   const raw = input.toString("utf8").trim();
   if (!raw) return null;
@@ -339,7 +355,19 @@ export function assetRoutes(db: Db, storage: StorageService) {
     const emptyRead = asset.byteSize === 0 && rangeSyntax?.[1] === "0";
     const ranges = rawRange && !emptyRead ? req.range(asset.byteSize) : undefined;
     res.setHeader("Accept-Ranges", "bytes");
-    if (/^[a-f0-9]{64}$/.test(asset.sha256)) res.setHeader("ETag", `"${asset.sha256}"`);
+    const etag = /^[a-f0-9]{64}$/.test(asset.sha256) ? `"${asset.sha256}"` : null;
+    if (etag) res.setHeader("ETag", etag);
+    const assetMediaType = (asset.contentType || "").split(";", 1)[0]?.trim().toLowerCase() ?? "";
+    const assetInlineSafe = assetMediaType !== SVG_CONTENT_TYPE && isInlineAttachmentContentType(assetMediaType);
+    if (etag && !rawRange) {
+      const validators = req.get("if-none-match")?.split(",").map((value) => value.trim().replace(/^W\//, ""));
+      if (validators?.some((value) => value === "*" || value === etag)) {
+        res.setHeader("Cache-Control", assetContentCacheControl(asset.objectKey, assetInlineSafe, assetMediaType));
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.status(304).end();
+        return;
+      }
+    }
     if (rawRange && (!rangeSyntax || (!rangeSyntax[1] && !rangeSyntax[2])
       || (!emptyRead && (!Array.isArray(ranges) || ranges.length !== 1)))) {
       res.setHeader("Content-Range", `bytes */${asset.byteSize}`);
@@ -358,7 +386,7 @@ export function assetRoutes(db: Db, storage: StorageService) {
       res.status(206);
       res.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${asset.byteSize}`);
     }
-    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("Cache-Control", assetContentCacheControl(asset.objectKey, inlineSafe, mediaType));
     res.setHeader("X-Content-Type-Options", "nosniff");
     if (!inlineSafe) {
       res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");

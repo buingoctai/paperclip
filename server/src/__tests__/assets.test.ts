@@ -514,6 +514,45 @@ describe("GET /api/assets/:assetId/content", () => {
     expect(res.status).toBe(200);
     expect(res.headers["content-disposition"]).toBe('inline; filename="logo.png"');
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["cache-control"]).toBe("private, no-store");
     expect(res.headers).not.toHaveProperty("content-security-policy");
+  });
+
+  it("caches custom agent avatars and company logos privately as immutable and honors If-None-Match", async () => {
+    const image = Buffer.from("png-bytes");
+    const sha256 = "a".repeat(64);
+    for (const objectKey of [
+      "company-1/agent-avatars/agent-1/avatar.png",
+      "company-1/assets/companies/logo.png",
+    ]) {
+      const storage = createStorageService("image/png");
+      getAssetByIdMock.mockResolvedValue({
+        ...createAsset(),
+        objectKey,
+        sha256,
+        byteSize: image.byteLength,
+      });
+      vi.mocked(storage.getObject).mockResolvedValue({
+        stream: Readable.from(image),
+        contentType: "image/png",
+        contentLength: image.byteLength,
+      });
+
+      const app = await createApp(storage);
+      const res = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/assets/asset-1/content"),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
+      expect(res.headers["etag"]).toBe(`"${sha256}"`);
+
+      vi.mocked(storage.getObject).mockClear();
+      const revalidated = await requestApp(app, (baseUrl) =>
+        request(baseUrl).get("/api/assets/asset-1/content").set("If-None-Match", `"${sha256}"`),
+      );
+      expect(revalidated.status).toBe(304);
+      expect(revalidated.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
+      expect(storage.getObject).not.toHaveBeenCalled();
+    }
   });
 });
